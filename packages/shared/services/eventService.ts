@@ -13,8 +13,6 @@ export interface Event {
   max_participants?: number
   current_participants?: number
   banner_url?: string
-  programme_url?: string
-  materials_url?: string
   event_kits_url?: string
   sponsor_logos_url?: string
   speaker_photos_url?: string

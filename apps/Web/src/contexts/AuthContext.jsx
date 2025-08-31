@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase, UserService } from '@ganapp/shared';
 
 const AuthContext = createContext();
@@ -15,6 +15,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const hasFetchedUser = useRef(false);
 
   // Get initial session
   useEffect(() => {
@@ -54,8 +55,13 @@ export const AuthProvider = ({ children }) => {
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        console.log('🔄 AuthContext: Auth state changed:', event, session);
+             async (event, session) => {
+         // Skip logging for SIGNED_IN events to reduce spam
+         if (event === 'SIGNED_IN') {
+           // Don't log anything for window focus events
+         } else {
+           console.log('🔄 AuthContext: Auth state changed:', event, session);
+         }
         
         // Check if this is a recent sign out (within last 30 seconds)
         const signoutTimestamp = sessionStorage.getItem('signout-timestamp');
@@ -81,16 +87,24 @@ export const AuthProvider = ({ children }) => {
             return;
           }
           
-          console.log('🔄 AuthContext: User signed in, fetching user data...');
-          // Fetch additional user data from our users table
-          const userData = await UserService.getCurrentUser();
-          console.log('🔄 AuthContext: Fetched user data:', userData);
-          setUser(userData);
-          setError(null);
+          // Only fetch user data if we haven't already fetched it AND user is null
+          if (!hasFetchedUser.current && !user) {
+            console.log('🔄 AuthContext: User signed in, fetching user data...');
+            // Fetch additional user data from our users table
+            const userData = await UserService.getCurrentUser();
+            console.log('🔄 AuthContext: Fetched user data:', userData);
+            setUser(userData);
+            setError(null);
+            hasFetchedUser.current = true;
+          } else {
+            // Don't log anything for window focus events
+            // console.log('🔄 AuthContext: User already fetched, skipping...');
+          }
         } else if (event === 'SIGNED_OUT') {
           console.log('🔄 AuthContext: User signed out, clearing user state...');
           setUser(null);
           setError(null);
+          hasFetchedUser.current = false;
         } else if (event === 'TOKEN_REFRESHED') {
           console.log('🔄 AuthContext: Token refreshed');
         } else if (event === 'USER_UPDATED') {

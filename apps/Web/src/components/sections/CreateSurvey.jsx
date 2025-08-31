@@ -33,6 +33,7 @@ export const CreateSurvey = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
+  const [showPreview, setShowPreview] = useState(false);
   const [pendingEventData, setPendingEventData] = useState(null);
   const [pendingEventFiles, setPendingEventFiles] = useState(null);
 
@@ -272,6 +273,212 @@ export const CreateSurvey = () => {
     return icons[type] || '❓';
   };
 
+  const renderQuestionPreview = (question, qIndex) => {
+    const { questionType, options = [], scaleMin = 1, scaleMax = 5, lowestLabel, highestLabel, rows = [], columns = [] } = question;
+
+    switch (questionType) {
+      case 'short-answer':
+        return (
+          <div className="space-y-2">
+            <input
+              type="text"
+              placeholder="Type your answer here..."
+              className="w-full px-4 py-3 border border-slate-300 rounded-lg bg-white text-slate-800 placeholder-slate-400"
+              disabled
+            />
+          </div>
+        );
+
+      case 'paragraph':
+        return (
+          <div className="space-y-2">
+            <textarea
+              placeholder="Type your detailed answer here..."
+              rows={4}
+              className="w-full px-4 py-3 border border-slate-300 rounded-lg bg-white text-slate-800 placeholder-slate-400 resize-none"
+              disabled
+            />
+          </div>
+        );
+
+      case 'multiple-choice':
+        return (
+          <div className="space-y-3">
+            {options.map((option, index) => (
+              <label key={index} className="flex items-center space-x-3 cursor-pointer">
+                <input
+                  type="radio"
+                  name={`preview-${qIndex}`}
+                  className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500"
+                  disabled
+                />
+                <span className="text-slate-700">{option || `Option ${index + 1}`}</span>
+              </label>
+            ))}
+            {options.length === 0 && (
+              <p className="text-slate-500 text-sm italic">No options added yet</p>
+            )}
+          </div>
+        );
+
+      case 'checkbox':
+        return (
+          <div className="space-y-3">
+            {options.map((option, index) => (
+              <label key={index} className="flex items-center space-x-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                  disabled
+                />
+                <span className="text-slate-700">{option || `Option ${index + 1}`}</span>
+              </label>
+            ))}
+            {options.length === 0 && (
+              <p className="text-slate-500 text-sm italic">No options added yet</p>
+            )}
+          </div>
+        );
+
+      case 'dropdown':
+        return (
+          <div className="space-y-2">
+            <select className="w-full px-4 py-3 border border-slate-300 rounded-lg bg-white text-slate-800">
+              <option value="" disabled selected>Select an option...</option>
+              {options.map((option, index) => (
+                <option key={index} value={index}>
+                  {option || `Option ${index + 1}`}
+                </option>
+              ))}
+            </select>
+            {options.length === 0 && (
+              <p className="text-slate-500 text-sm italic">No options added yet</p>
+            )}
+          </div>
+        );
+
+      case 'linear-scale':
+        return (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between text-sm text-slate-600">
+              <span>{lowestLabel || `${scaleMin}`}</span>
+              <span>{highestLabel || `${scaleMax}`}</span>
+            </div>
+            <div className="flex items-center justify-between space-x-2">
+              {Array.from({ length: scaleMax - scaleMin + 1 }, (_, i) => scaleMin + i).map((value) => (
+                <label key={value} className="flex flex-col items-center space-y-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name={`preview-scale-${qIndex}`}
+                    value={value}
+                    className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500"
+                    disabled
+                  />
+                  <span className="text-sm text-slate-700">{value}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'star-rating':
+        return (
+          <div className="space-y-3">
+            <div className="flex items-center space-x-1">
+              {Array.from({ length: scaleMax }, (_, i) => i + 1).map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  className="text-2xl text-slate-300 hover:text-yellow-400 transition-colors"
+                  disabled
+                >
+                  ⭐
+                </button>
+              ))}
+            </div>
+            <p className="text-sm text-slate-600">
+              {scaleMin} to {scaleMax} stars
+            </p>
+          </div>
+        );
+
+      case 'multiple-choice-grid':
+      case 'checkbox-grid':
+        return (
+          <div className="space-y-4">
+            {rows.length > 0 && columns.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr>
+                      <th className="border border-slate-300 bg-slate-100 px-4 py-2 text-left text-sm font-medium text-slate-700">
+                        Question
+                      </th>
+                      {columns.map((column, colIndex) => (
+                        <th key={colIndex} className="border border-slate-300 bg-slate-100 px-4 py-2 text-center text-sm font-medium text-slate-700">
+                          {column || `Column ${colIndex + 1}`}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row, rowIndex) => (
+                      <tr key={rowIndex}>
+                        <td className="border border-slate-300 px-4 py-2 text-sm text-slate-700">
+                          {row || `Row ${rowIndex + 1}`}
+                        </td>
+                        {columns.map((_, colIndex) => (
+                          <td key={colIndex} className="border border-slate-300 px-4 py-2 text-center">
+                            <input
+                              type={questionType === 'multiple-choice-grid' ? 'radio' : 'checkbox'}
+                              name={`preview-grid-${qIndex}-${rowIndex}`}
+                              className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500"
+                              disabled
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-slate-500 text-sm italic">Add rows and columns to see the grid</p>
+            )}
+          </div>
+        );
+
+      case 'date':
+        return (
+          <div className="space-y-2">
+            <input
+              type="date"
+              className="w-full px-4 py-3 border border-slate-300 rounded-lg bg-white text-slate-800"
+              disabled
+            />
+          </div>
+        );
+
+      case 'time':
+        return (
+          <div className="space-y-2">
+            <input
+              type="time"
+              className="w-full px-4 py-3 border border-slate-300 rounded-lg bg-white text-slate-800"
+              disabled
+            />
+          </div>
+        );
+
+      default:
+        return (
+          <div className="text-slate-500 text-sm italic">
+            Select a question type to see preview
+          </div>
+        );
+    }
+  };
+
   const onSubmit = async (data) => {
     if (!pendingEventData) {
       alert('No event data found. Please create an event first.');
@@ -428,7 +635,18 @@ export const CreateSurvey = () => {
               </span>
             </div>
             
-
+            {/* Preview Toggle */}
+            <button
+              onClick={() => setShowPreview(!showPreview)}
+              className="inline-flex items-center space-x-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 hover:text-blue-700 rounded-lg border border-blue-200 hover:border-blue-300 transition-all duration-200 font-medium text-base shadow-sm hover:shadow-md"
+              title="Toggle preview"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <span>{showPreview ? 'Hide Preview' : 'Show Preview'}</span>
+            </button>
             
             {/* Clear Draft Button */}
             <button
@@ -443,6 +661,57 @@ export const CreateSurvey = () => {
             </button>
           </div>
         </div>
+
+        {/* Preview Section */}
+        {showPreview && (
+          <div className="mb-8 bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+            <div className="bg-gradient-to-r from-green-50 to-blue-50 px-6 py-4 border-b border-slate-200">
+              <div className="flex items-center space-x-3">
+                <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <h3 className="text-lg font-semibold text-slate-800">Survey Preview</h3>
+                <span className="text-sm text-slate-600">How your questions will appear to participants</span>
+              </div>
+            </div>
+            
+            <div className="p-6 space-y-6">
+              {watchedQuestions.map((question, qIndex) => (
+                <div key={qIndex} className="border border-slate-200 rounded-xl p-6 bg-slate-50">
+                  <div className="flex items-start space-x-3 mb-4">
+                    <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm">
+                      {qIndex + 1}
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="text-lg font-medium text-slate-800 mb-1">
+                        {question.questionText || 'Question text will appear here'}
+                      </h4>
+                      {question.required && (
+                        <span className="inline-block px-2 py-1 bg-red-100 text-red-700 text-xs font-medium rounded-full">
+                          Required
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Render different question types */}
+                  {renderQuestionPreview(question, qIndex)}
+                </div>
+              ))}
+              
+              {watchedQuestions.length === 0 && (
+                <div className="text-center py-8 text-slate-500">
+                  <svg className="w-12 h-12 mx-auto mb-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <p className="text-lg font-medium">No questions yet</p>
+                  <p className="text-sm">Add questions below to see them in preview</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 sm:space-y-8">
           {fields.map((field, qIndex) => (
@@ -501,29 +770,29 @@ export const CreateSurvey = () => {
                   <label className="block text-sm font-semibold text-slate-700 uppercase tracking-wide">
                     Question Type
                   </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {[
-                      'short-answer', 'paragraph', 'multiple-choice', 'checkbox', 
-                      'dropdown', 'linear-scale', 'star-rating', 'multiple-choice-grid', 
-                      'checkbox-grid', 'date', 'time'
-                    ].map((type) => (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => handleQuestionTypeChange(qIndex, type)}
-                        className={`p-3 rounded-xl border-2 transition-all duration-200 text-left ${
-                          watch(`questions.${qIndex}.questionType`) === type
-                            ? 'border-blue-500 bg-blue-50 text-blue-700'
-                            : 'border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-800'
-                        }`}
+                  <Controller
+                    name={`questions.${qIndex}.questionType`}
+                    control={control}
+                    render={({ field }) => (
+                      <select
+                        {...field}
+                        onChange={(e) => handleQuestionTypeChange(qIndex, e.target.value)}
+                        className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-slate-800 text-base transition-all duration-200 bg-white"
                       >
-                        <div className="text-lg mb-1">{getQuestionTypeIcon(type)}</div>
-                        <div className="text-xs font-medium capitalize">
-                          {type.replace('-', ' ')}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+                        <option value="short-answer">📝 Short Answer</option>
+                        <option value="paragraph">📄 Paragraph</option>
+                        <option value="multiple-choice">🔘 Multiple Choice</option>
+                        <option value="checkbox">☑️ Checkbox</option>
+                        <option value="dropdown">📋 Dropdown</option>
+                        <option value="linear-scale">📊 Linear Scale</option>
+                        <option value="star-rating">⭐ Star Rating</option>
+                        <option value="multiple-choice-grid">📊 Multiple Choice Grid</option>
+                        <option value="checkbox-grid">☑️ Checkbox Grid</option>
+                        <option value="date">📅 Date</option>
+                        <option value="time">🕐 Time</option>
+                      </select>
+                    )}
+                  />
                 </div>
 
                 {/* Options for multiple choice, checkbox, and dropdown */}

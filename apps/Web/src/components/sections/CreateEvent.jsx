@@ -6,28 +6,15 @@ import { z } from 'zod';
 import { EventService, supabase } from '@ganapp/shared';
 import { useAuth } from '../../contexts/AuthContext';
 
-/**
- * CreateEvent Component
- * 
- * SECURITY FEATURES:
- * - ✅ Authentication Required: Only logged-in users can access
- * - ✅ Role-Based Access Control: Only admins and organizers can create events
- * - ✅ Automatic Redirects: Unauthorized users are redirected to appropriate pages
- * - ✅ Server-Side Validation: EventService validates user permissions
- * - ✅ User ID Verification: Events are created with verified user ID
- * - ✅ Form Validation: Required fields and data validation
- * - ✅ Auto-Save: Form data persists in session storage
- */
-
 // Zod validation schema
 const createEventSchema = z.object({
-  title: z.string().min(1, 'Event title is required'),
+  title: z.string().optional(),
   rationale: z.string().optional(),
-  startDate: z.string().min(1, 'Start date is required'),
-  endDate: z.string().min(1, 'End date is required'),
-  startTime: z.string().min(1, 'Start time is required'),
-  endTime: z.string().min(1, 'End time is required'),
-  venue: z.string().min(1, 'Venue is required'),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
+  venue: z.string().optional(),
   sponsors: z.string().optional(),
   guestSpeakers: z.string().optional(),
   bannerFile: z.any().optional(),
@@ -47,9 +34,6 @@ const createEventSchema = z.object({
 });
 
 const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onUpload, uploadType, maxSizeMB = 5, error, control, uploadedFiles = [], onRemoveFile }) => {
-  // Debug: Log props received
-  console.log(`🔍 FileDropzone ${label} received:`, { uploadedFiles, multiple, uploadType });
-  
   const fileInputRef = useRef(null);
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -72,57 +56,56 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
           }
         }
 
-        // Handle banner upload with real Supabase Storage
+        // Handle banner upload
         if (uploadType === 'banner') {
           try {
-            setUploadProgress(25);
-            console.log('🚀 Starting banner upload...');
+            setUploadProgress(10);
             
-            // Generate unique file path
-            const fileExt = fileArray[0].name.split('.').pop();
+            const file = fileArray[0];
+            if (!file.type.startsWith('image/')) {
+              throw new Error('Banner must be an image file');
+            }
+            
+            const fileExt = file.name.split('.').pop().toLowerCase();
             const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
-            const filePath = `events/banner/${fileName}`;
-            
-            console.log('📁 File path:', filePath);
-            console.log('📦 File size:', fileArray[0].size, 'bytes');
-            
-            setUploadProgress(50);
-            
-            // Upload to Supabase Storage
-            console.log('🚀 Starting Supabase Storage upload...');
-            
+            const filePath = `banners/${fileName}`;
             const bucketName = 'event-banners';
-            console.log(`🔍 Starting upload to bucket "${bucketName}" with path:`, filePath);
             
-            const { data, error } = await supabase.storage
+            setUploadProgress(20);
+            setUploadProgress(40);
+            
+            // Upload with timeout protection
+            const uploadPromise = supabase.storage
               .from(bucketName)
-              .upload(filePath, fileArray[0], {
+              .upload(filePath, file, {
                 cacheControl: '3600',
                 upsert: false
               });
             
+            const timeoutPromise = new Promise((_, reject) => 
+              setTimeout(() => reject(new Error('Upload timed out after 30 seconds')), 30000)
+            );
+            
+            const { data, error } = await Promise.race([uploadPromise, timeoutPromise]);
+            
             if (error) {
-              console.error('❌ Supabase upload failed:', error);
               throw new Error(`Upload failed: ${error.message}`);
             }
             
-            console.log('✅ File uploaded to Supabase Storage:', data);
-            setUploadProgress(75);
+            setUploadProgress(80);
             
-            // Get the public URL
+            // Get public URL
             const { data: { publicUrl } } = supabase.storage
               .from(bucketName)
               .getPublicUrl(filePath);
             
-            console.log('🔗 Public URL generated:', publicUrl);
             setUploadProgress(100);
             
-            // Return file result with real URL
             const fileResult = {
-              file: fileArray[0],
-              filename: fileArray[0].name,
-              size: fileArray[0].size,
-              type: fileArray[0].type,
+              file: file,
+              filename: file.name,
+              size: file.size,
+              type: file.type,
               id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
               url: publicUrl,
               path: filePath,
@@ -130,21 +113,20 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
               bucket: bucketName
             };
             
-            console.log('📋 File result prepared with real URL:', fileResult);
             onUpload([fileResult]);
             setUploading(false);
             setUploadProgress(0);
             
           } catch (error) {
-            console.error('❌ Banner upload failed:', error);
-            console.log('⚠️ Using fallback: storing file locally');
+            console.error('Banner upload failed:', error.message);
             
-            // Fallback: store file locally even if upload process fails
+            // Fallback to local storage
+            const file = fileArray[0];
             const fileResult = {
-              file: fileArray[0],
-              filename: fileArray[0].name,
-              size: fileArray[0].size,
-              type: fileArray[0].type,
+              file: file,
+              filename: file.name,
+              size: file.size,
+              type: file.type,
               id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
               url: null,
               path: null,
@@ -160,10 +142,8 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
           // Handle materials upload with real Supabase Storage
           try {
             setUploadProgress(25);
-            console.log('🚀 Starting materials upload...');
             
             const bucketName = 'event-kits';
-            console.log(`🔍 Starting upload to bucket "${bucketName}"`);
             
             const uploadPromises = fileArray.map(async (file, index) => {
               try {
@@ -171,8 +151,6 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                 const fileExt = file.name.split('.').pop();
                 const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
                 const filePath = `materials/${fileName}`;
-                
-                console.log(`📁 Uploading ${file.name} to path:`, filePath);
                 
                 const { data, error } = await supabase.storage
                   .from(bucketName)
@@ -185,8 +163,6 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   console.error(`❌ Upload failed for ${file.name}:`, error);
                   throw new Error(`Upload failed: ${error.message}`);
                 }
-                
-                console.log(`✅ ${file.name} uploaded successfully:`, data);
                 
                 // Get the public URL
                 const { data: { publicUrl } } = supabase.storage
@@ -228,7 +204,6 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
             const results = await Promise.all(uploadPromises);
             setUploadProgress(100);
             
-            console.log('📋 Materials upload results:', results);
             onUpload(results);
             
           } catch (error) {
@@ -248,57 +223,44 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
             onUpload(fileResults);
           }
         } else if (uploadType === 'logo') {
-          // Handle sponsor logos upload with real Supabase Storage
+          // Handle sponsor logos upload
           try {
-            setUploadProgress(25);
-            console.log('🚀 Starting sponsor logos upload...');
+            setUploadProgress(10);
             
-            // Try sponsor-logos bucket only - no fallback to event-materials
+            // Validate image files
+            for (const file of fileArray) {
+              if (!file.type.startsWith('image/')) {
+                throw new Error('Sponsor logos must be image files');
+              }
+            }
+            
             const bucketName = 'sponsor-logos';
-            
-            const uploadPromises = fileArray.map(async (file, index) => {
+
+            const results = [];
+            for (let index = 0; index < fileArray.length; index++) {
+              const file = fileArray[index];
               try {
-                // Update progress for each file start
-                setUploadProgress(25 + (index / fileArray.length) * 25);
-                console.log(`📤 Processing file ${index + 1}/${fileArray.length}: ${file.name}`);
-                
-                // Generate unique file path
-                const fileExt = file.name.split('.').pop();
+                const fileExt = file.name.split('.').pop().toLowerCase();
                 const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
                 const filePath = `logos/${fileName}`;
                 
-                console.log(`📁 Uploading to sponsor-logos bucket:`, filePath);
-                
-                // Add timeout protection to prevent stuck uploads
-                const uploadPromise = supabase.storage
+                const { data, error } = await supabase.storage
                   .from(bucketName)
                   .upload(filePath, file, {
                     cacheControl: '3600',
                     upsert: false
                   });
                 
-                const timeoutPromise = new Promise((_, reject) => 
-                  setTimeout(() => reject(new Error('Upload timed out after 15 seconds')), 15000)
-                );
-                
-                const { data, error } = await Promise.race([uploadPromise, timeoutPromise]);
-                
                 if (error) {
-                  console.error(`❌ Upload failed for ${file.name}:`, error);
-                  throw error;
+                  console.error(`❌ Upload error for ${file.name}:`, error);
+                  throw new Error(`Upload failed: ${error.message}`);
                 }
                 
-                console.log(`✅ ${file.name} uploaded successfully to "${bucketName}":`, data);
-                
-                // Get the public URL
                 const { data: { publicUrl } } = supabase.storage
                   .from(bucketName)
                   .getPublicUrl(filePath);
                 
-                // Update progress for successful upload
-                setUploadProgress(50 + ((index + 1) / fileArray.length) * 25);
-                
-                return {
+                results.push({
                   file: file,
                   filename: file.name,
                   size: file.size,
@@ -308,12 +270,17 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   path: filePath,
                   uploaded: true,
                   bucket: bucketName
-                };
-              } catch (fileError) {
-                console.error(`❌ Error uploading ${file.name}:`, fileError);
-                // Update progress even on error
-                setUploadProgress(50 + ((index + 1) / fileArray.length) * 25);
-                return {
+                });
+                
+              } catch (uploadError) {
+                console.error(`❌ Upload failed for ${file.name}:`, uploadError);
+                console.error(`❌ Upload error details:`, {
+                  message: uploadError.message,
+                  stack: uploadError.stack,
+                  name: uploadError.name
+                });
+                
+                results.push({
                   file: file,
                   filename: file.name,
                   size: file.size,
@@ -323,21 +290,22 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   path: null,
                   uploaded: false,
                   bucket: null,
-                  error: fileError.message
-                };
+                  error: `Storage upload failed: ${uploadError.message}. File stored locally.`
+                });
               }
-            });
-            
-            const results = await Promise.all(uploadPromises);
+            }
             setUploadProgress(100);
-            console.log('🎉 All sponsor logo files processed!');
-            
-            console.log('📋 Sponsor logos upload results:', results);
             onUpload(results);
             
           } catch (error) {
             console.error('❌ Sponsor logos upload failed:', error);
-            // Fallback: store files locally
+            console.error('❌ Main error details:', {
+              message: error.message,
+              stack: error.stack,
+              name: error.name
+            });
+            
+            // Fallback to local storage
             const fileResults = fileArray.map((file, index) => {
               setUploadProgress(((index + 1) / fileArray.length) * 100);
               return {
@@ -346,67 +314,32 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                 size: file.size,
                 type: file.type,
                 id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                uploaded: false
+                url: null,
+                path: null,
+                uploaded: false,
+                bucket: null
               };
             });
             onUpload(fileResults);
           }
         } else if (uploadType === 'photo') {
-          // Handle speaker photos upload with real Supabase Storage
+          // Handle speaker photos upload
           try {
             setUploadProgress(25);
-            console.log('🚀 Starting speaker photos upload...');
             
-            // Quick test to see if we can connect to storage (with 10 second timeout)
-            try {
-              const storageTestPromise = supabase.storage.listBuckets();
-              const storageTimeoutPromise = new Promise((_, reject) => 
-                setTimeout(() => reject(new Error('Storage test timed out after 10 seconds')), 10000)
-              );
-              
-              const { data: buckets, error: bucketError } = await Promise.race([storageTestPromise, storageTimeoutPromise]);
-              
-              if (bucketError) {
-                console.log('⚠️ Cannot access storage buckets, will use local fallback');
-                throw new Error('Storage access denied');
-              }
-              console.log('✅ Storage access confirmed, available buckets:', buckets.map(b => b.name));
-            } catch (storageTestError) {
-              console.log('⚠️ Storage test failed, using local fallback');
-              // Fallback to local storage immediately
-              const fileResults = fileArray.map((file, index) => {
-                setUploadProgress(((index + 1) / fileArray.length) * 100);
-                return {
-                  file: file,
-                  filename: file.name,
-                  size: file.size,
-                  type: file.type,
-                  id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                  uploaded: false,
-                  error: 'Storage access denied'
-                };
-              });
-              onUpload(fileResults);
-              return;
-            }
-            
-            // Try speaker-photos bucket only - no fallback to event-materials
             const bucketName = 'speaker-photos';
             
-            const uploadPromises = fileArray.map(async (file, index) => {
+            // Process files sequentially to avoid rate limiting
+            const results = [];
+            for (let index = 0; index < fileArray.length; index++) {
+              const file = fileArray[index];
               try {
-                // Update progress for each file start
                 setUploadProgress(25 + (index / fileArray.length) * 25);
-                console.log(`📤 Processing file ${index + 1}/${fileArray.length}: ${file.name}`);
                 
-                // Generate unique file path
                 const fileExt = file.name.split('.').pop();
                 const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
                 const filePath = `photos/${fileName}`;
                 
-                console.log(`📁 Uploading to speaker-photos bucket:`, filePath);
-                
-                // Add timeout protection to prevent stuck uploads (increased to 30 seconds)
                 const uploadPromise = supabase.storage
                   .from(bucketName)
                   .upload(filePath, file, {
@@ -421,21 +354,16 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                 const { data, error } = await Promise.race([uploadPromise, timeoutPromise]);
                 
                 if (error) {
-                  console.error(`❌ Upload failed for ${file.name}:`, error);
                   throw error;
                 }
-                
-                console.log(`✅ ${file.name} uploaded successfully to "${bucketName}":`, data);
-                
-                // Get the public URL
+
                 const { data: { publicUrl } } = supabase.storage
                   .from(bucketName)
                   .getPublicUrl(filePath);
                 
-                // Update progress for successful upload
                 setUploadProgress(50 + ((index + 1) / fileArray.length) * 25);
                 
-                return {
+                results.push({
                   file: file,
                   filename: file.name,
                   size: file.size,
@@ -445,12 +373,16 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   path: filePath,
                   uploaded: true,
                   bucket: bucketName
-                };
+                });
+                
+                if (index < fileArray.length - 1) {
+                  await new Promise(resolve => setTimeout(resolve, 500));
+                }
+                
               } catch (fileError) {
-                console.error(`❌ Error uploading ${file.name}:`, fileError);
-                // Update progress even on error
+                console.error(`Error uploading ${file.name}:`, fileError.message);
                 setUploadProgress(50 + ((index + 1) / fileArray.length) * 25);
-                return {
+                results.push({
                   file: file,
                   filename: file.name,
                   size: file.size,
@@ -461,20 +393,15 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   uploaded: false,
                   bucket: null,
                   error: fileError.message
-                };
+                });
               }
-            });
-            
-            const results = await Promise.all(uploadPromises);
+            }
             setUploadProgress(100);
-            console.log('🎉 All speaker photo files processed!');
-            
-            console.log('📋 Speaker photos upload results:', results);
             onUpload(results);
             
           } catch (error) {
-            console.error('❌ Speaker photos upload failed:', error);
-            // Fallback: store files locally
+            console.error('Speaker photos upload failed:', error.message);
+
             const fileResults = fileArray.map((file, index) => {
               setUploadProgress(((index + 1) / fileArray.length) * 100);
               return {
@@ -489,141 +416,21 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
             onUpload(fileResults);
           }
         } else if (uploadType === 'event-kits') {
-          // Handle event kits upload with real Supabase Storage
+
           try {
             setUploadProgress(25);
-            console.log('🚀 Starting event kits upload...');
-            
-            // Quick test to see if we can connect to storage (with 10 second timeout)
-            try {
-              const storageTestPromise = supabase.storage.listBuckets();
-              const storageTimeoutPromise = new Promise((_, reject) => 
-                setTimeout(() => reject(new Error('Storage test timed out after 10 seconds')), 10000)
-              );
-              
-              const { data: buckets, error: bucketError } = await Promise.race([storageTestPromise, storageTimeoutPromise]);
-              
-              if (bucketError) {
-                console.log('⚠️ Cannot access storage buckets, will use local fallback');
-                console.log('⚠️ Bucket error details:', bucketError);
-                throw new Error(`Storage access denied: ${bucketError.message}`);
-              }
-              console.log('✅ Storage access confirmed, available buckets:', buckets.map(b => b.name));
-              
-              // Check if event-kits bucket exists
-              const eventKitsBucket = buckets.find(b => b.name === 'event-kits');
-              if (!eventKitsBucket) {
-                console.log('⚠️ event-kits bucket not found, available buckets:', buckets.map(b => b.name));
-                throw new Error('event-kits bucket not found');
-              }
-              console.log('✅ event-kits bucket found:', eventKitsBucket);
-            } catch (storageTestError) {
-              console.log('⚠️ Storage test failed:', storageTestError.message);
-              console.log('⚠️ Storage test error details:', storageTestError);
-              console.log('🔄 Attempting direct upload despite storage test failure...');
-              
-              // Try direct upload instead of giving up
-              const bucketName = 'event-kits';
-              const uploadPromises = fileArray.map(async (file, index) => {
-                try {
-                  // Update progress for each file start
-                  setUploadProgress(25 + (index / fileArray.length) * 25);
-                  console.log(`📤 Processing file ${index + 1}/${fileArray.length}: ${file.name}`);
-                  
-                  // Generate unique file path
-                  const fileExt = file.name.split('.').pop();
-                  const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
-                  const filePath = `kits/${fileName}`;
-                  
-                  console.log(`📁 Attempting direct upload to ${bucketName}:`, filePath);
-                  
-                  // Try direct upload with shorter timeout
-                  const uploadPromise = supabase.storage
-                    .from(bucketName)
-                    .upload(filePath, file, {
-                      cacheControl: '3600',
-                      upsert: false
-                    });
-                  
-                  const timeoutPromise = new Promise((_, reject) => 
-                    setTimeout(() => reject(new Error('Upload timed out after 15 seconds')), 15000)
-                  );
-                  
-                  const { data, error } = await Promise.race([uploadPromise, timeoutPromise]);
-                  
-                  if (error) {
-                    console.error(`❌ Direct upload failed for ${file.name}:`, error);
-                    throw error;
-                  }
-                  
-                  console.log(`✅ ${file.name} uploaded successfully to "${bucketName}":`, data);
-                  
-                  // Get the public URL
-                  const { data: { publicUrl } } = supabase.storage
-                    .from(bucketName)
-                    .getPublicUrl(filePath);
-                  
-                  // Update progress for successful upload
-                  setUploadProgress(50 + ((index + 1) / fileArray.length) * 25);
-                  
-                  return {
-                    file: file,
-                    filename: file.name,
-                    size: file.size,
-                    type: file.type,
-                    id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                    url: publicUrl,
-                    path: filePath,
-                    uploaded: true,
-                    bucket: bucketName
-                  };
-                } catch (fileError) {
-                  console.error(`❌ Direct upload also failed for ${file.name}:`, fileError);
-                  // Update progress even on error
-                  setUploadProgress(50 + ((index + 1) / fileArray.length) * 25);
-                  return {
-                    file: file,
-                    filename: file.name,
-                    size: file.size,
-                    type: file.type,
-                    id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                    url: null,
-                    path: null,
-                    uploaded: false,
-                    bucket: null,
-                    error: `Direct upload failed: ${fileError.message}`
-                  };
-                }
-              });
-              
-              const results = await Promise.all(uploadPromises);
-              setUploadProgress(100);
-              console.log('🎉 All event kit files processed (direct upload)!');
-              
-              console.log('📋 Event kits upload results:', results);
-              onUpload(results);
-              setUploading(false);
-              setUploadProgress(0);
-              return;
-            }
             
             const bucketName = 'event-kits';
-            console.log(`🔍 Starting upload to bucket "${bucketName}"`);
             
             const uploadPromises = fileArray.map(async (file, index) => {
               try {
-                // Update progress for each file start
+
                 setUploadProgress(25 + (index / fileArray.length) * 25);
-                console.log(`📤 Processing file ${index + 1}/${fileArray.length}: ${file.name}`);
                 
-                // Generate unique file path
                 const fileExt = file.name.split('.').pop();
                 const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
                 const filePath = `kits/${fileName}`;
                 
-                console.log(`📁 Uploading ${file.name} to path:`, filePath);
-                
-                // Add timeout protection to prevent stuck uploads (30 seconds)
                 const uploadPromise = supabase.storage
                   .from(bucketName)
                   .upload(filePath, file, {
@@ -642,14 +449,10 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   throw new Error(`Upload failed: ${error.message}`);
                 }
                 
-                console.log(`✅ ${file.name} uploaded successfully:`, data);
-                
-                // Get the public URL
                 const { data: { publicUrl } } = supabase.storage
                   .from(bucketName)
                   .getPublicUrl(filePath);
                 
-                // Update progress for successful upload
                 setUploadProgress(50 + ((index + 1) / fileArray.length) * 25);
                 
                 return {
@@ -665,7 +468,7 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                 };
               } catch (fileError) {
                 console.error(`❌ Error uploading ${file.name}:`, fileError);
-                // Update progress even on error
+
                 setUploadProgress(50 + ((index + 1) / fileArray.length) * 25);
                 return {
                   file: file,
@@ -684,16 +487,13 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
             
             const results = await Promise.all(uploadPromises);
             setUploadProgress(100);
-            console.log('🎉 All event kit files processed!');
-            
-            console.log('📋 Event kits upload results:', results);
             onUpload(results);
             setUploading(false);
             setUploadProgress(0);
             
           } catch (error) {
             console.error('❌ Event kits upload failed:', error);
-            // Fallback: store files locally
+
             const fileResults = fileArray.map((file, index) => {
               setUploadProgress(((index + 1) / fileArray.length) * 100);
               return {
@@ -708,46 +508,45 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
             onUpload(fileResults);
           }
         } else if (uploadType === 'event-programmes') {
-          // Handle event programmes upload with real Supabase Storage
+
           try {
             setUploadProgress(25);
-            console.log('🚀 Starting event programmes upload...');
             
             const bucketName = 'event-programmes';
-            console.log(`🔍 Starting upload to bucket "${bucketName}"`);
             
-            const uploadPromises = fileArray.map(async (file, index) => {
+            const results = [];
+            for (let index = 0; index < fileArray.length; index++) {
+              const file = fileArray[index];
               try {
-                // Generate unique file path
                 const fileExt = file.name.split('.').pop();
                 const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
                 const filePath = `programmes/${fileName}`;
                 
-                console.log(`📁 Uploading ${file.name} to path:`, filePath);
-                
-                const { data, error } = await supabase.storage
+                const uploadPromise = supabase.storage
                   .from(bucketName)
                   .upload(filePath, file, {
                     cacheControl: '3600',
                     upsert: false
                   });
                 
+                const timeoutPromise = new Promise((_, reject) => 
+                  setTimeout(() => reject(new Error('Upload timed out after 30 seconds')), 30000)
+                );
+                
+                const { data, error } = await Promise.race([uploadPromise, timeoutPromise]);
+                
                 if (error) {
                   console.error(`❌ Upload failed for ${file.name}:`, error);
                   throw new Error(`Upload failed: ${error.message}`);
                 }
                 
-                console.log(`✅ ${file.name} uploaded successfully:`, data);
-                
-                // Get the public URL
                 const { data: { publicUrl } } = supabase.storage
                   .from(bucketName)
                   .getPublicUrl(filePath);
                 
-                // Update progress
                 setUploadProgress(25 + ((index + 1) / fileArray.length) * 50);
                 
-                return {
+                results.push({
                   file: file,
                   filename: file.name,
                   size: file.size,
@@ -757,10 +556,16 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   path: filePath,
                   uploaded: true,
                   bucket: bucketName
-                };
+                });
+                
+
+                if (index < fileArray.length - 1) {
+                  await new Promise(resolve => setTimeout(resolve, 500));
+                }
+                
               } catch (fileError) {
                 console.error(`❌ Error uploading ${file.name}:`, fileError);
-                return {
+                results.push({
                   file: file,
                   filename: file.name,
                   size: file.size,
@@ -771,19 +576,16 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   uploaded: false,
                   bucket: null,
                   error: fileError.message
-                };
+                });
               }
-            });
-            
-            const results = await Promise.all(uploadPromises);
+            }
             setUploadProgress(100);
             
-            console.log('📋 Event programmes upload results:', results);
             onUpload(results);
             
           } catch (error) {
             console.error('❌ Event programmes upload failed:', error);
-            // Fallback: store files locally
+
             const fileResults = fileArray.map((file, index) => {
               setUploadProgress(((index + 1) / fileArray.length) * 100);
               return {
@@ -798,28 +600,22 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
             onUpload(fileResults);
           }
         } else if (uploadType === 'certificate-template') {
-          // Handle certificate template upload with real Supabase Storage
+
           try {
             setUploadProgress(25);
-            console.log('🚀 Starting certificate template upload...');
             
-            // Try certificate-template bucket only - no fallback to event-materials
-            const bucketName = 'certificate-template';
+            const bucketName = 'certificate-templates';
             
-            const uploadPromises = fileArray.map(async (file, index) => {
+            const results = [];
+            for (let index = 0; index < fileArray.length; index++) {
+              const file = fileArray[index];
               try {
-                // Update progress for each file start
+
                 setUploadProgress(25 + (index / fileArray.length) * 25);
-                console.log(`📤 Processing file ${index + 1}/${fileArray.length}: ${file.name}`);
-                
-                // Generate unique file path
                 const fileExt = file.name.split('.').pop();
                 const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
                 const filePath = `templates/${fileName}`;
                 
-                console.log(`📁 Uploading to certificate-template bucket:`, filePath);
-                
-                // Add timeout protection to prevent stuck uploads
                 const uploadPromise = supabase.storage
                   .from(bucketName)
                   .upload(filePath, file, {
@@ -828,7 +624,7 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   });
                 
                 const timeoutPromise = new Promise((_, reject) => 
-                  setTimeout(() => reject(new Error('Upload timed out after 15 seconds')), 15000)
+                  setTimeout(() => reject(new Error('Upload timed out after 30 seconds')), 30000)
                 );
                 
                 const { data, error } = await Promise.race([uploadPromise, timeoutPromise]);
@@ -838,17 +634,14 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   throw error;
                 }
                 
-                console.log(`✅ ${file.name} uploaded successfully to "${bucketName}":`, data);
-                
-                // Get the public URL
                 const { data: { publicUrl } } = supabase.storage
                   .from(bucketName)
                   .getPublicUrl(filePath);
                 
-                // Update progress for successful upload
+
                 setUploadProgress(50 + ((index + 1) / fileArray.length) * 25);
                 
-                return {
+                results.push({
                   file: file,
                   filename: file.name,
                   size: file.size,
@@ -858,12 +651,18 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   path: filePath,
                   uploaded: true,
                   bucket: bucketName
-                };
+                });
+                
+
+                if (index < fileArray.length - 1) {
+                  await new Promise(resolve => setTimeout(resolve, 500));
+                }
+                
               } catch (fileError) {
                 console.error(`❌ Error uploading ${file.name}:`, fileError);
-                // Update progress even on error
+
                 setUploadProgress(50 + ((index + 1) / fileArray.length) * 25);
-                return {
+                results.push({
                   file: file,
                   filename: file.name,
                   size: file.size,
@@ -874,20 +673,16 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                   uploaded: false,
                   bucket: null,
                   error: fileError.message
-                };
-                }
-              });
-              
-              const results = await Promise.all(uploadPromises);
+                });
+              }
+            }
               setUploadProgress(100);
-              console.log('🎉 All certificate template files processed!');
               
-              console.log('📋 Certificate template upload results:', results);
               onUpload(results);
               
             } catch (error) {
               console.error('❌ Certificate template upload failed:', error);
-              // Fallback: store files locally
+
               const fileResults = fileArray.map((file, index) => {
                 setUploadProgress(((index + 1) / fileArray.length) * 100);
                 return {
@@ -902,8 +697,6 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
               onUpload(fileResults);
             }
         } else {
-          // For other file types, just store metadata for now
-          console.log('⚠️ Unknown upload type, storing files locally');
           const fileResults = fileArray.map((file, index) => {
             setUploadProgress(((index + 1) / fileArray.length) * 100);
             return {
@@ -989,7 +782,6 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
                 : 'border-slate-300 bg-slate-50 hover:border-blue-400 hover:bg-blue-50 hover:shadow-md'
               }`}
               onClick={() => {
-                console.log('🖱️ FileDropzone clicked, opening file picker...');
                 if (fileInputRef.current) {
                   fileInputRef.current.click();
                 }
@@ -1007,19 +799,13 @@ const FileDropzone = ({ label, name, multiple = false, accept, onFileChange, onU
               ref={fileInputRef}
               className="hidden"
               onChange={async (e) => {
-                console.log('📁 File input onChange triggered:', e.target.files);
                 if (e.target.files && e.target.files.length > 0) {
-                  console.log('📁 Files selected in input:', Array.from(e.target.files).map(f => ({ name: f.name, size: f.size, type: f.type })));
                   onChange(e.target.files);
-                  console.log('📁 Calling handleFiles...');
                   try {
                     await handleFiles(e.target.files);
-                    console.log('✅ handleFiles call completed');
                   } catch (error) {
                     console.error('❌ handleFiles failed:', error);
                   }
-                } else {
-                  console.log('⚠️ No files in onChange event');
                 }
               }}
             />
@@ -1187,17 +973,12 @@ export const CreateEvent = () => {
     speakerPhotos: []
   });
 
-  // Debug: Log uploadedFiles changes
-  useEffect(() => {
-    console.log('📁 uploadedFiles state changed:', uploadedFiles);
-  }, [uploadedFiles]);
+
 
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
 
-  // Check if user has permission to create events
-  const canCreateEvents = isAuthenticated && user && (user.role === 'admin' || user.role === 'organizer');
 
-  // Redirect unauthorized users
+  const canCreateEvents = isAuthenticated && user && (user.role === 'admin' || user.role === 'organizer');
   useEffect(() => {
     if (!isAuthenticated) {
       navigate('/login');
@@ -1319,9 +1100,7 @@ export const CreateEvent = () => {
   });
 
   // Monitor uploadedFiles state changes for debugging
-  useEffect(() => {
-    console.log('📁 uploadedFiles state changed:', uploadedFiles);
-  }, [uploadedFiles]);
+
 
   // Instant data restoration - like Google Forms
   useEffect(() => {
@@ -1355,14 +1134,12 @@ export const CreateEvent = () => {
             const filesData = JSON.parse(pendingEventFiles);
             // Files restored from sessionStorage won't have actual File objects
             // They'll only have metadata (filename, size, type) for display purposes
-            console.log('⚠️ Files restored from sessionStorage (File objects lost):', filesData);
             setUploadedFiles(filesData);
           } catch (error) {
             console.warn('Could not restore files, continuing with form data');
           }
         }
         
-        console.log('⚡ Instant data restoration completed');
         return; // Skip auto-save restoration
       } catch (error) {
         console.warn('Pending data parse error, falling back to auto-save');
@@ -1405,63 +1182,50 @@ export const CreateEvent = () => {
   };
 
   const handleFileUpload = (uploadType, results) => {
-    console.log('🔄 handleFileUpload called with:', { uploadType, results });
-    
     try {
       if (uploadType === 'banner') {
-        console.log('📸 Processing banner file...');
         // Banner is single file, so replace
         setUploadedFiles(prev => {
-          console.log('📸 Previous uploadedFiles:', prev);
           const newState = { ...prev, banner: results[0] };
-          console.log('📸 New uploadedFiles state:', newState);
           return newState;
         });
-        console.log('✅ Banner file processed');
       } else if (uploadType === 'materials') {
-        console.log('📁 Processing materials files...');
         // For materials, accumulate files by category
         setUploadedFiles(prev => ({ 
           ...prev, 
           materials: prev.materials ? [...prev.materials, ...results] : results 
         }));
       } else if (uploadType === 'logo') {
-        console.log('🏷️ Processing logo files...');
         // For sponsor logos, accumulate multiple files
         setUploadedFiles(prev => ({ 
           ...prev, 
           sponsorLogos: prev.sponsorLogos ? [...prev.sponsorLogos, ...results] : results 
         }));
       } else if (uploadType === 'photo') {
-        console.log('📷 Processing photo files...');
         // For speaker photos, accumulate multiple files
         setUploadedFiles(prev => ({ 
           ...prev, 
           speakerPhotos: prev.speakerPhotos ? [...prev.speakerPhotos, ...results] : results 
         }));
       } else if (uploadType === 'event-kits') {
-        console.log('📦 Processing event kits files...');
         // For event kits, accumulate multiple files
         setUploadedFiles(prev => ({ 
           ...prev, 
           eventKits: prev.eventKits ? [...prev.eventKits, ...results] : results 
         }));
       } else if (uploadType === 'event-programmes') {
-        console.log('📋 Processing event programmes files...');
         // For event programmes, accumulate multiple files
         setUploadedFiles(prev => ({ 
           ...prev, 
           eventProgrammes: prev.eventProgrammes ? [...prev.eventProgrammes, ...results] : results 
         }));
       } else if (uploadType === 'certificate-template') {
-        console.log('🏆 Processing certificate template files...');
         // For certificate templates, accumulate multiple files
         setUploadedFiles(prev => ({ 
           ...prev, 
           certificateTemplates: prev.certificateTemplates ? [...prev.certificateTemplates, ...results] : results 
         }));
       }
-      console.log('✅ handleFileUpload completed successfully');
     } catch (error) {
       console.error('❌ Error in handleFileUpload:', error);
     }
@@ -1539,12 +1303,10 @@ export const CreateEvent = () => {
         try {
           // Use the bucket name stored in the file object
           const bucketName = fileToRemove.bucket;
-          console.log(`🗑️ Removing file from bucket "${bucketName}":`, fileToRemove.path);
           
           await supabase.storage
             .from(bucketName)
             .remove([fileToRemove.path]);
-          console.log('✅ File removed from storage:', fileToRemove.filename);
         } catch (storageError) {
           console.warn('⚠️ Could not remove file from storage:', storageError);
           // Continue with local removal even if storage removal fails
@@ -1587,12 +1349,9 @@ export const CreateEvent = () => {
 
     // Handle file uploads if any
     if (uploadedFiles.banner) {
-      console.log('Banner file status:', uploadedFiles.banner);
       if (uploadedFiles.banner.url) {
         eventData.banner_url = uploadedFiles.banner.url;
-        console.log('✅ Banner URL set:', uploadedFiles.banner.url);
       } else {
-        console.log('⚠️ Banner file has no URL, using filename as placeholder');
         eventData.banner_url = `placeholder-${uploadedFiles.banner.filename}`;
       }
     }
@@ -1611,12 +1370,20 @@ export const CreateEvent = () => {
     if (uploadedFiles.speakerPhotos && uploadedFiles.speakerPhotos.length > 0) {
       eventData.speaker_photos_url = uploadedFiles.speakerPhotos.map(f => f.url).join(',');
     }
+    
+    // Handle event programmes
+    if (uploadedFiles.eventProgrammes && uploadedFiles.eventProgrammes.length > 0) {
+      eventData.event_programmes_url = uploadedFiles.eventProgrammes.map(f => f.url).join(',');
+    }
+    
+    // Handle certificate templates
+    if (uploadedFiles.certificateTemplates && uploadedFiles.certificateTemplates.length > 0) {
+      eventData.certificate_templates_url = uploadedFiles.certificateTemplates.map(f => f.url).join(',');
+    }
 
     // Store event data in session storage for the next step
     sessionStorage.setItem('pending-event-data', JSON.stringify(eventData));
     sessionStorage.setItem('pending-event-files', JSON.stringify(uploadedFiles));
-    
-    console.log('Event data prepared and stored for survey creation:', eventData);
     
     // Navigate to survey creation immediately
     navigate('/create-survey');
@@ -1635,7 +1402,6 @@ export const CreateEvent = () => {
     setValue('venue', '');
     setValue('sponsors', '');
     setValue('guestSpeakers', '');
-    console.log('✅ Draft cleared');
   };
 
   return (
@@ -1666,14 +1432,6 @@ export const CreateEvent = () => {
             Set up your event details and upload necessary materials to get started
           </p>
           
-          {/* Role Indicator */}
-          <div className="mt-4">
-            <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
-              user?.role === 'admin' ? 'bg-red-100 text-red-800' : 'bg-orange-100 text-orange-800'
-            }`}>
-              {user?.role === 'admin' ? 'Administrator' : 'Organizer'}
-            </span>
-          </div>
           
           {/* Draft Management Info */}
           <div className="mt-6 flex items-center justify-center space-x-6">
@@ -1712,10 +1470,15 @@ export const CreateEvent = () => {
               </svg>
               <span>Clear Draft</span>
             </button>
+
+            {/* Policy Tester Button */}
+
           </div>
         </div>
 
 
+
+        
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 sm:space-y-8">
           {/* Event Banner Section */}
@@ -1741,7 +1504,7 @@ export const CreateEvent = () => {
                 onFileChange={() => {}}
                 onUpload={(results) => handleFileUpload('banner', results)}
                 uploadType="banner"
-                maxSizeMB={25}
+                maxSizeMB={35}
                 control={control}
                 error={errors.bannerFile}
                 uploadedFiles={uploadedFiles.banner ? [uploadedFiles.banner] : []}
