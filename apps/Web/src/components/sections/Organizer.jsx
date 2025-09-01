@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import techcon from '../../assets/techcon.png';
+import { EventService } from '@ganapp/shared';
 
-const latestEvent = {
+// Fallback event data if no events are found
+const fallbackEvent = {
   title: "Annual Tech Conference 2024",
   date: "June 15, 2024",
   time: "9:00 AM - 5:00 PM",
@@ -23,6 +25,48 @@ const latestEvent = {
 };
 
 export const Organizer = () => {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadEvents = async () => {
+      try {
+        console.log('🔍 Organizer: Fetching published events...');
+        const publishedEvents = await EventService.getPublishedEvents();
+        console.log('🔍 Organizer: Published events received:', publishedEvents);
+        console.log('🔍 Organizer: Number of events:', publishedEvents?.length || 0);
+        setEvents(publishedEvents);
+      } catch (err) {
+        console.error('Error loading events:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadEvents();
+  }, []);
+
+  // Use the first event as the featured event, or fallback to default
+  const featuredEvent = events[0] || fallbackEvent;
+  
+  // Helper function to format date
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  // Helper function to format time
+  const formatTime = (timeString) => {
+    return new Date(`2000-01-01T${timeString}`).toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+  };
+
   return (
     <section className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
       <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
@@ -31,23 +75,23 @@ export const Organizer = () => {
         {/* Featured Event Banner */}
         <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100 overflow-hidden mb-12">
           {/* Banner Image */}
-          <div className="w-full overflow-hidden h-48 sm:h-64 md:h-80 lg:h-96">
-            <img
-              src={latestEvent.imageUrl}
-              alt={latestEvent.title}
-              className="w-full h-full object-cover"
-            />
-          </div>
-          
-          {/* Event Title Section */}
-          <div className="bg-gradient-to-r from-blue-50 to-slate-50 px-6 py-6 border-t border-slate-100">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-800 mb-3">
-              {latestEvent.title}
-            </h2>
-            <p className="text-slate-600 text-lg max-w-3xl">
-              Join industry leaders and tech enthusiasts for a day of insightful talks, networking, and innovation showcases.
-            </p>
-          </div>
+                     <div className="w-full overflow-hidden h-48 sm:h-64 md:h-80 lg:h-96">
+             <img
+               src={featuredEvent.banner_url || featuredEvent.imageUrl || techcon}
+               alt={featuredEvent.title}
+               className="w-full h-full object-cover"
+             />
+           </div>
+           
+           {/* Event Title Section */}
+           <div className="bg-gradient-to-r from-blue-50 to-slate-50 px-6 py-6 border-t border-slate-100">
+             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-800 mb-3">
+               {featuredEvent.title}
+             </h2>
+             <p className="text-slate-600 text-lg max-w-3xl">
+               {featuredEvent.description || "Join industry leaders and tech enthusiasts for a day of insightful talks, networking, and innovation showcases."}
+             </p>
+           </div>
           
           {/* Divider */}
           <div className="bg-gradient-to-r from-blue-50 to-slate-50 px-6 py-4 border-t border-slate-100">
@@ -75,12 +119,12 @@ export const Organizer = () => {
                 <p className="text-sm text-slate-600">View detailed schedule and agenda</p>
               </div>
             </div>
-            <a 
-              href={latestEvent.programmeLink} 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-800 text-white px-4 py-2 rounded-lg hover:from-blue-700 hover:to-blue-900 transition-all duration-200 text-sm font-medium shadow-md hover:shadow-lg w-full justify-center"
-            >
+                         <a 
+               href={featuredEvent.event_programmes_url || featuredEvent.programmeLink || "#"} 
+               target="_blank" 
+               rel="noopener noreferrer" 
+               className="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-800 text-white px-4 py-2 rounded-lg hover:from-blue-700 hover:to-blue-900 transition-all duration-200 text-sm font-medium shadow-md hover:shadow-lg w-full justify-center"
+             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
               </svg>
@@ -100,12 +144,12 @@ export const Organizer = () => {
                 <p className="text-sm text-slate-600">Access event kits and resources</p>
               </div>
             </div>
-            <a 
-              href={latestEvent.materialsLink} 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-800 text-white px-4 py-2 rounded-lg hover:from-blue-700 hover:to-blue-900 transition-all duration-200 text-sm font-medium shadow-md hover:shadow-lg w-full justify-center"
-            >
+                         <a 
+               href={featuredEvent.event_kits_url || featuredEvent.materialsLink || "#"} 
+               target="_blank" 
+               rel="noopener noreferrer" 
+               className="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-800 text-white px-4 py-2 rounded-lg hover:from-blue-700 hover:to-blue-900 transition-all duration-200 text-sm font-medium shadow-md hover:shadow-lg w-full justify-center"
+             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
               </svg>
@@ -123,10 +167,12 @@ export const Organizer = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
               </div>
-              <div>
-                <h4 className="text-lg font-semibold text-slate-800">Date</h4>
-                <p className="text-slate-600">{latestEvent.date}</p>
-              </div>
+                             <div>
+                 <h4 className="text-lg font-semibold text-slate-800">Date</h4>
+                 <p className="text-slate-600">
+                   {featuredEvent.start_date ? formatDate(featuredEvent.start_date) : featuredEvent.date}
+                 </p>
+               </div>
             </div>
           </div>
 
@@ -137,10 +183,12 @@ export const Organizer = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <div>
-                <h4 className="text-lg font-semibold text-slate-800">Time</h4>
-                <p className="text-slate-600">{latestEvent.time}</p>
-              </div>
+                             <div>
+                 <h4 className="text-lg font-semibold text-slate-800">Time</h4>
+                 <p className="text-slate-600">
+                   {featuredEvent.start_time ? `${formatTime(featuredEvent.start_time)} - ${formatTime(featuredEvent.end_time)}` : featuredEvent.time}
+                 </p>
+               </div>
             </div>
           </div>
 
@@ -152,10 +200,10 @@ export const Organizer = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               </div>
-              <div>
-                <h4 className="text-lg font-semibold text-slate-800">Venue</h4>
-                <p className="text-slate-600">{latestEvent.venue}</p>
-              </div>
+                             <div>
+                 <h4 className="text-lg font-semibold text-slate-800">Venue</h4>
+                 <p className="text-slate-600">{featuredEvent.venue || 'TBA'}</p>
+               </div>
             </div>
           </div>
         </div>
@@ -171,8 +219,8 @@ export const Organizer = () => {
                 </svg>
               </div>
               <div>
-                <h4 className="text-xl font-semibold text-slate-800">Event Rationale</h4>
-                <p className="text-slate-600">{latestEvent.rationale}</p>
+                                 <h4 className="text-xl font-semibold text-slate-800">Event Rationale</h4>
+                 <p className="text-slate-600">{featuredEvent.rationale}</p>
               </div>
             </div>
           </div>
@@ -186,15 +234,43 @@ export const Organizer = () => {
                 </svg>
               </div>
               <div>
-                <h4 className="text-xl font-semibold text-slate-800">Guest Speakers</h4>
-                <ul className="mt-3 space-y-2">
-                  {latestEvent.guestSpeakers.map((speaker, index) => (
-                    <li key={index} className="flex items-center space-x-2">
-                      <div className="w-2 h-2 rounded-full bg-blue-400"></div>
-                      <span className="text-slate-600">{speaker}</span>
-                    </li>
-                  ))}
-                </ul>
+                                 <h4 className="text-xl font-semibold text-slate-800">Guest Speakers</h4>
+                                   <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {featuredEvent.guest_speakers && featuredEvent.guest_speakers.length > 0 ? (
+                      featuredEvent.guest_speakers.map((speaker, index) => (
+                        <div key={index} className="flex flex-col items-center p-4 bg-slate-50 rounded-lg">
+                          <div className="w-50 h-50 rounded-full overflow-hidden bg-slate-200 flex-shrink-0 relative mb-3">
+                            {featuredEvent.speaker_photos_url ? (() => {
+                              const photoUrls = featuredEvent.speaker_photos_url.split(',').map(url => url.trim());
+                              const speakerPhotoUrl = photoUrls[index];
+                              return speakerPhotoUrl ? (
+                                <img 
+                                  src={speakerPhotoUrl} 
+                                  alt={speaker.name}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    e.target.style.display = 'none';
+                                    e.target.nextSibling.style.display = 'flex';
+                                  }}
+                                />
+                              ) : null;
+                            })() : null}
+                            <div className={`w-full h-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white font-semibold text-lg ${featuredEvent.speaker_photos_url ? 'hidden' : 'block'}`}>
+                              {speaker.name ? speaker.name.charAt(0).toUpperCase() : 'S'}
+                            </div>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-slate-800 font-medium text-sm">{speaker.name}</p>
+                            {speaker.title && (
+                              <p className="text-slate-500 text-xs mt-1">{speaker.title}</p>
+                            )}
+                          </div>
+                        </div>
+                              ))
+                    ) : (
+                     <div className="text-slate-500 italic text-center py-4">No speakers listed</div>
+                   )}
+                 </div>
               </div>
             </div>
           </div>
@@ -208,15 +284,52 @@ export const Organizer = () => {
                 </svg>
               </div>
               <div>
-                <h4 className="text-xl font-semibold text-slate-800">Sponsors</h4>
-                <ul className="mt-3 space-y-2">
-                  {latestEvent.sponsors.map((sponsor, index) => (
-                    <li key={index} className="flex items-center space-x-2">
-                      <div className="w-2 h-2 rounded-full bg-blue-400"></div>
-                      <span className="text-slate-600">{sponsor}</span>
-                    </li>
-                  ))}
-                </ul>
+                                 <h4 className="text-xl font-semibold text-slate-800">Sponsors</h4>
+                                   <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {featuredEvent.sponsors && featuredEvent.sponsors.length > 0 ? (
+                      featuredEvent.sponsors.map((sponsor, index) => (
+                        <div key={index} className="flex flex-col items-center p-4 bg-slate-50 rounded-lg">
+                          <div className="w-50 h-50 rounded-lg overflow-hidden bg-white border border-slate-200 flex-shrink-0 flex items-center justify-center relative mb-3">
+                            {featuredEvent.sponsor_logos_url ? (() => {
+                              const logoUrls = featuredEvent.sponsor_logos_url.split(',').map(url => url.trim());
+                              const sponsorLogoUrl = logoUrls[index];
+                              return sponsorLogoUrl ? (
+                                <img 
+                                  src={sponsorLogoUrl} 
+                                  alt={typeof sponsor === 'string' ? sponsor : sponsor.name}
+                                  className="w-full h-full object-contain p-2"
+                                  onError={(e) => {
+                                    e.target.style.display = 'none';
+                                    e.target.nextSibling.style.display = 'flex';
+                                  }}
+                                />
+                              ) : null;
+                            })() : null}
+                            <div className={`w-full h-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center text-white font-semibold text-lg ${featuredEvent.sponsor_logos_url ? 'hidden' : 'block'}`}>
+                              {typeof sponsor === 'string' ? sponsor.charAt(0).toUpperCase() : (sponsor.name ? sponsor.name.charAt(0).toUpperCase() : 'S')}
+                            </div>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-slate-800 font-medium text-sm">
+                              {typeof sponsor === 'string' ? sponsor : sponsor.name}
+                            </p>
+                            {sponsor.website && (
+                              <a 
+                                href={sponsor.website} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="text-blue-600 text-xs hover:underline mt-1 block"
+                              >
+                                Visit Website
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                   ) : (
+                     <div className="text-slate-500 italic text-center py-4">No sponsors listed</div>
+                   )}
+                 </div>
               </div>
             </div>
           </div>
@@ -280,6 +393,19 @@ export const Organizer = () => {
             </a>
           </div>
         </div>
+
+                 {/* Debug Information */}
+         <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mt-8">
+           <h4 className="text-lg font-semibold text-yellow-800 mb-2">Debug Information (Organizer Page)</h4>
+           <div className="text-sm text-yellow-700 space-y-1">
+             <p><strong>Events Array Length:</strong> {events.length}</p>
+             <p><strong>First Event Title:</strong> {events[0]?.title || 'None'}</p>
+             <p><strong>First Event Status:</strong> {events[0]?.status || 'None'}</p>
+             <p><strong>Featured Event Title:</strong> {featuredEvent.title}</p>
+             <p><strong>Featured Event Source:</strong> {events[0] ? 'Database' : 'Fallback'}</p>
+             <p><strong>Loading State:</strong> {loading ? 'Loading...' : 'Complete'}</p>
+           </div>
+         </div>
       </div>
     </section>
   );

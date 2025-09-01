@@ -36,21 +36,31 @@ export interface EventWithDetails extends Event {
 export class EventService {
   static async getPublishedEvents(): Promise<EventWithDetails[]> {
     try {
+      console.log('🔍 EventService: Fetching published events...');
       const { data: events, error } = await supabase
         .from('events')
         .select('*')
         .eq('status', 'published')
         .order('start_date', { ascending: true })
 
-      if (error) throw error
+      if (error) {
+        console.error('❌ EventService: Error fetching published events:', error);
+        throw error;
+      }
+
+      console.log('🔍 EventService: Raw events from database:', events);
+      console.log('🔍 EventService: Number of published events:', events?.length || 0);
 
       // Since sponsors and speakers are now stored as JSONB in the events table
       // we don't need to join with separate tables
-      return events.map(event => ({
+      const mappedEvents = events.map(event => ({
         ...event,
         sponsors: event.sponsors || [],
-        speakers: event.guest_speakers || []
-      }))
+        guest_speakers: event.guest_speakers || []
+      }));
+
+      console.log('🔍 EventService: Mapped events:', mappedEvents);
+      return mappedEvents;
     } catch (error) {
       console.error('Error fetching events:', error)
       throw error

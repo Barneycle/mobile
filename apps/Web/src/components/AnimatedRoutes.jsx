@@ -8,6 +8,7 @@ import { CreateEvent } from "./sections/CreateEvent";
 import { CreateSurvey } from "./sections/CreateSurvey";
 import { SurveyAnalytics } from "./sections/SurveyAnalytics";
 import { Registration } from "./sections/Registration";
+import { Events } from "./sections/Events";
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -19,6 +20,7 @@ function AnimatedRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/organizer" element={<Organizer />} />
+        <Route path="/events" element={<Events />} />
         <Route path="/create-event" element={<CreateEvent />} />
         <Route path="/create-survey" element={<CreateSurvey />} />
         <Route path="/survey-analytics" element={<SurveyAnalytics />} />

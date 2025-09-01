@@ -1,21 +1,41 @@
 import React, { useEffect, useState } from 'react';
 import techcon from '../../assets/techcon.png';
 import { useAuth } from '../../contexts/AuthContext';
-// import { EventService } from '@ganapp/shared';
+import { EventService } from '@ganapp/shared';
 
 export const Home = () => {
   const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(false); // Set to false to skip loading
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const { user, isAuthenticated, signOut } = useAuth();
 
   useEffect(() => {
-    // Set some mock data instead
-    setEvents([]);
-    setLoading(false);
+    loadEvents();
   }, []);
 
+  const loadEvents = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      console.log('🔍 Home: Fetching published events...');
+      // Fetch published events for the home page
+      const publishedEvents = await EventService.getPublishedEvents();
+      console.log('🔍 Home: Published events received:', publishedEvents);
+      console.log('🔍 Home: Number of events:', publishedEvents?.length || 0);
+      
+      setEvents(publishedEvents);
+    } catch (err) {
+      console.error('Error loading events:', err);
+      setError('Failed to load events from database');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Use the first event as the featured event, or fallback to default
+  console.log('🔍 Home: Events array:', events);
+  console.log('🔍 Home: First event:', events[0]);
   const featuredEvent = events[0] || {
     title: "Annual Tech Conference 2024",
     description: "Join industry leaders and tech enthusiasts for a day of insightful talks, networking, and innovation showcases.",
@@ -29,7 +49,7 @@ export const Home = () => {
       { name: "InnovateX" },
       { name: "Future Solutions" }
     ],
-    speakers: [
+    guest_speakers: [
       { name: "Dr. Jane Smith" },
       { name: "Mr. John Doe" },
       { name: "Prof. Emily Johnson" }
@@ -96,6 +116,16 @@ export const Home = () => {
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-slate-800 mb-4">Welcome to GanApp</h1>
           <p className="text-xl text-slate-600">Manage your events and surveys with ease</p>
+          {events.length > 0 && (
+            <div className="mt-4">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                </svg>
+                Live Event Available
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Featured Event Banner */}
@@ -190,7 +220,7 @@ export const Home = () => {
             </div>
           )}
           
-          {featuredEvent.speakers && featuredEvent.speakers.length > 0 && (
+          {featuredEvent.guest_speakers && featuredEvent.guest_speakers.length > 0 && (
             <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100 p-6">
               <div className="flex items-center space-x-3 mb-4">
                 <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-600 to-blue-800 text-white flex items-center justify-center">
@@ -201,7 +231,7 @@ export const Home = () => {
                 <div>
                   <h4 className="text-xl font-semibold text-slate-800">Guest Speakers</h4>
                   <ul className="mt-3 space-y-2">
-                    {featuredEvent.speakers.map((speaker, index) => (
+                    {featuredEvent.guest_speakers.map((speaker, index) => (
                       <li key={index} className="flex items-center space-x-2">
                         <div className="w-2 h-2 rounded-full bg-blue-400"></div>
                         <span className="text-slate-600">{speaker.name}</span>
@@ -238,21 +268,47 @@ export const Home = () => {
 
           {/* Database Status */}
           <div className="bg-gradient-to-r from-blue-50 to-slate-50 rounded-2xl shadow-lg border border-blue-200 p-6">
-            <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-600 to-blue-800 text-white flex items-center justify-center">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
-                </svg>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-600 to-blue-800 text-white flex items-center justify-center">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="text-xl font-semibold text-blue-800">Database Status</h4>
+                  <p className="text-blue-700">
+                    {events.length > 0 
+                      ? `✅ Connected! Loaded ${events.length} published event(s) from database` 
+                      : '⚠️ Connected but no published events found. Events may be in draft status.'
+                    }
+                  </p>
+                  {events.length === 0 && (
+                    <p className="text-blue-600 text-sm mt-1">
+                      Tip: Create an event and publish it to see it on the home page
+                    </p>
+                  )}
+                </div>
               </div>
-              <div>
-                <h4 className="text-xl font-semibold text-blue-800">Database Status</h4>
-                <p className="text-blue-700">
-                  {events.length > 0 
-                    ? `✅ Connected! Loaded ${events.length} event(s) from database` 
-                    : '⚠️ Connected but no events found. Check if the database schema has been created.'
-                  }
-                </p>
-              </div>
+              <button
+                onClick={loadEvents}
+                disabled={loading}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+              >
+                {loading ? 'Refreshing...' : 'Refresh Events'}
+              </button>
+            </div>
+          </div>
+
+          {/* Debug Information */}
+          <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+            <h4 className="text-lg font-semibold text-yellow-800 mb-2">Debug Information</h4>
+            <div className="text-sm text-yellow-700 space-y-1">
+              <p><strong>Events Array Length:</strong> {events.length}</p>
+              <p><strong>First Event Title:</strong> {events[0]?.title || 'None'}</p>
+              <p><strong>First Event Status:</strong> {events[0]?.status || 'None'}</p>
+              <p><strong>Featured Event Title:</strong> {featuredEvent.title}</p>
+              <p><strong>Featured Event Source:</strong> {events[0] ? 'Database' : 'Fallback'}</p>
             </div>
           </div>
         </div>

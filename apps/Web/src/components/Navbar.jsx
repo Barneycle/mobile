@@ -94,6 +94,8 @@ export const Navbar = () => {
               </Link>
             )}
             
+
+            
             {/* Role-specific Navigation */}
             {user?.role === 'admin' && (
               <>
@@ -278,6 +280,8 @@ export const Navbar = () => {
                     Events
                   </Link>
                 )}
+                
+
                 
                 {/* Role-specific Mobile Navigation */}
                 {user?.role === 'admin' && (
