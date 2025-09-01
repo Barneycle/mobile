@@ -44,5 +44,4 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 // Expose supabase globally for debugging
 if (typeof window !== 'undefined') {
   window.supabase = supabase;
-  console.log('🔧 Shared Supabase client exposed globally for debugging');
 }

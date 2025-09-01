@@ -8,7 +8,6 @@ import './index.css';
 
 // Expose supabase globally for debugging
 window.supabase = supabase;
-console.log('🔧 Supabase client exposed globally for debugging');
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <BrowserRouter>

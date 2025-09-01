@@ -18,15 +18,11 @@ export const Home = () => {
       setLoading(true);
       setError(null);
       
-      console.log('🔍 Home: Fetching published events...');
       // Fetch published events for the home page
       const publishedEvents = await EventService.getPublishedEvents();
-      console.log('🔍 Home: Published events received:', publishedEvents);
-      console.log('🔍 Home: Number of events:', publishedEvents?.length || 0);
       
       setEvents(publishedEvents);
     } catch (err) {
-      console.error('Error loading events:', err);
       setError('Failed to load events from database');
     } finally {
       setLoading(false);
@@ -34,8 +30,6 @@ export const Home = () => {
   };
 
   // Use the first event as the featured event, or fallback to default
-  console.log('🔍 Home: Events array:', events);
-  console.log('🔍 Home: First event:', events[0]);
   const featuredEvent = events[0] || {
     title: "Annual Tech Conference 2024",
     description: "Join industry leaders and tech enthusiasts for a day of insightful talks, networking, and innovation showcases.",

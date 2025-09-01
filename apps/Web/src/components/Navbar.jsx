@@ -11,20 +11,15 @@ export const Navbar = () => {
 
   const handleSignOut = async () => {
     try {
-      console.log('🔄 Navbar: Starting sign out process...');
       const result = await signOut();
-      console.log('🔄 Navbar: Sign out result:', result);
       
       if (result && result.success) {
-        console.log('✅ Navbar: Sign out successful, navigating to home...');
         navigate('/');
       } else {
-        console.error('❌ Navbar: Sign out failed:', result?.error || 'Unknown error');
         // Even if there's an error, try to navigate to home
         navigate('/');
       }
     } catch (error) {
-      console.error('❌ Navbar: Sign out error:', error);
       // Even if there's an error, try to navigate to home
       navigate('/');
     }

@@ -128,8 +128,6 @@ export class UserService {
 
   static async signOut(): Promise<{ error: string | null }> {
     try {
-      console.log('🔄 UserService: Starting Supabase signOut...');
-      
       // Add timeout to prevent hanging
       const signOutPromise = supabase.auth.signOut();
       const timeoutPromise = new Promise((_, reject) => 
@@ -139,17 +137,13 @@ export class UserService {
       const { error } = await Promise.race([signOutPromise, timeoutPromise]) as any;
       
       if (error) {
-        console.error('❌ UserService: SignOut error:', error);
         return { error: error.message };
       }
       
-      console.log('✅ UserService: SignOut completed successfully');
       return { error: null };
     } catch (error) {
-      console.error('❌ UserService: SignOut exception:', error);
       // Even if there's an error, we should still clear the session
       try {
-        console.log('🔄 UserService: Attempting manual session cleanup...');
         // Clear the auth token from localStorage
         if (typeof window !== 'undefined') {
           localStorage.removeItem('ganapp-auth-token');
@@ -162,10 +156,9 @@ export class UserService {
             }
           }
           keysToRemove.forEach(key => localStorage.removeItem(key));
-          console.log('✅ UserService: Manual cleanup completed');
         }
       } catch (cleanupError) {
-        console.warn('⚠️ UserService: Manual cleanup failed:', cleanupError);
+        // Silent cleanup error
       }
       
       return { error: 'An unexpected error occurred' };
