@@ -116,16 +116,6 @@ export const Home = () => {
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-slate-800 mb-4">Welcome to GanApp</h1>
           <p className="text-xl text-slate-600">Manage your events and surveys with ease</p>
-          {events.length > 0 && (
-            <div className="mt-4">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
-                <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                </svg>
-                Live Event Available
-              </span>
-            </div>
-          )}
         </div>
 
         {/* Featured Event Banner */}
@@ -230,14 +220,38 @@ export const Home = () => {
                 </div>
                 <div>
                   <h4 className="text-xl font-semibold text-slate-800">Guest Speakers</h4>
-                  <ul className="mt-3 space-y-2">
-                    {featuredEvent.guest_speakers.map((speaker, index) => (
-                      <li key={index} className="flex items-center space-x-2">
-                        <div className="w-2 h-2 rounded-full bg-blue-400"></div>
-                        <span className="text-slate-600">{speaker.name}</span>
-                      </li>
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                         {featuredEvent.guest_speakers.map((speaker, index) => (
+                       <div key={index} className="flex flex-col items-center p-4 bg-slate-50 rounded-lg hover:bg-slate-100 hover:shadow-lg hover:scale-105 transition-all duration-300 cursor-pointer group">
+                                                  <div className="w-50 h-50 rounded-full overflow-hidden bg-slate-200 flex-shrink-0 relative mb-3 group-hover:shadow-xl transition-shadow duration-300">
+                          {featuredEvent.speaker_photos_url ? (() => {
+                            const photoUrls = featuredEvent.speaker_photos_url.split(',').map(url => url.trim());
+                            const speakerPhotoUrl = photoUrls[index];
+                            return speakerPhotoUrl ? (
+                              <img 
+                                src={speakerPhotoUrl} 
+                                alt={speaker.name}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                  e.target.nextSibling.style.display = 'flex';
+                                }}
+                              />
+                            ) : null;
+                          })() : null}
+                          <div className={`w-full h-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white font-semibold text-lg ${featuredEvent.speaker_photos_url ? 'hidden' : 'block'}`}>
+                            {speaker.name ? speaker.name.charAt(0).toUpperCase() : 'S'}
+                          </div>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-slate-800 font-medium text-sm">{speaker.name}</p>
+                          {speaker.title && (
+                            <p className="text-slate-500 text-xs mt-1">{speaker.title}</p>
+                          )}
+                        </div>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 </div>
               </div>
             </div>
@@ -253,64 +267,55 @@ export const Home = () => {
                 </div>
                 <div>
                   <h4 className="text-xl font-semibold text-slate-800">Sponsors</h4>
-                  <ul className="mt-3 space-y-2">
-                    {featuredEvent.sponsors.map((sponsor, index) => (
-                      <li key={index} className="flex items-center space-x-2">
-                        <div className="w-2 h-2 rounded-full bg-blue-400"></div>
-                        <span className="text-slate-600">{sponsor.name}</span>
-                      </li>
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                         {featuredEvent.sponsors.map((sponsor, index) => (
+                       <div key={index} className="flex flex-col items-center p-4 bg-slate-50 rounded-lg hover:bg-slate-100 hover:shadow-lg hover:scale-105 transition-all duration-300 cursor-pointer group">
+                                                  <div className="w-50 h-50 rounded-lg overflow-hidden bg-white border border-slate-200 flex-shrink-0 flex items-center justify-center relative mb-3 group-hover:shadow-xl transition-shadow duration-300">
+                          {featuredEvent.sponsor_logos_url ? (() => {
+                            const logoUrls = featuredEvent.sponsor_logos_url.split(',').map(url => url.trim());
+                            const sponsorLogoUrl = logoUrls[index];
+                            return sponsorLogoUrl ? (
+                              <img 
+                                src={sponsorLogoUrl} 
+                                alt={typeof sponsor === 'string' ? sponsor : sponsor.name}
+                                className="w-full h-full object-contain p-2"
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                  e.target.nextSibling.style.display = 'flex';
+                                }}
+                              />
+                            ) : null;
+                          })() : null}
+                          <div className={`w-full h-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center text-white font-semibold text-lg ${featuredEvent.sponsor_logos_url ? 'hidden' : 'block'}`}>
+                            {typeof sponsor === 'string' ? sponsor.charAt(0).toUpperCase() : (sponsor.name ? sponsor.name.charAt(0).toUpperCase() : 'S')}
+                          </div>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-slate-800 font-medium text-sm">
+                            {typeof sponsor === 'string' ? sponsor : sponsor.name}
+                          </p>
+                          {sponsor.website && (
+                            <a 
+                              href={sponsor.website} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-blue-600 text-xs hover:underline mt-1 block"
+                            >
+                              Visit Website
+                            </a>
+                          )}
+                        </div>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Database Status */}
-          <div className="bg-gradient-to-r from-blue-50 to-slate-50 rounded-2xl shadow-lg border border-blue-200 p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-600 to-blue-800 text-white flex items-center justify-center">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
-                  </svg>
-                </div>
-                <div>
-                  <h4 className="text-xl font-semibold text-blue-800">Database Status</h4>
-                  <p className="text-blue-700">
-                    {events.length > 0 
-                      ? `✅ Connected! Loaded ${events.length} published event(s) from database` 
-                      : '⚠️ Connected but no published events found. Events may be in draft status.'
-                    }
-                  </p>
-                  {events.length === 0 && (
-                    <p className="text-blue-600 text-sm mt-1">
-                      Tip: Create an event and publish it to see it on the home page
-                    </p>
-                  )}
-                </div>
-              </div>
-              <button
-                onClick={loadEvents}
-                disabled={loading}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-              >
-                {loading ? 'Refreshing...' : 'Refresh Events'}
-              </button>
-            </div>
-          </div>
+          
 
-          {/* Debug Information */}
-          <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
-            <h4 className="text-lg font-semibold text-yellow-800 mb-2">Debug Information</h4>
-            <div className="text-sm text-yellow-700 space-y-1">
-              <p><strong>Events Array Length:</strong> {events.length}</p>
-              <p><strong>First Event Title:</strong> {events[0]?.title || 'None'}</p>
-              <p><strong>First Event Status:</strong> {events[0]?.status || 'None'}</p>
-              <p><strong>Featured Event Title:</strong> {featuredEvent.title}</p>
-              <p><strong>Featured Event Source:</strong> {events[0] ? 'Database' : 'Fallback'}</p>
-            </div>
-          </div>
+          
         </div>
       </div>
     </section>

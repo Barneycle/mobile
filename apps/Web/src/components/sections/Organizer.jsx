@@ -88,122 +88,184 @@ export const Organizer = () => {
              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-800 mb-3">
                {featuredEvent.title}
              </h2>
-             <p className="text-slate-600 text-lg max-w-3xl">
-               {featuredEvent.description || "Join industry leaders and tech enthusiasts for a day of insightful talks, networking, and innovation showcases."}
-             </p>
            </div>
           
-          {/* Divider */}
-          <div className="bg-gradient-to-r from-blue-50 to-slate-50 px-6 py-4 border-t border-slate-100">
-            <div className="flex items-center justify-center">
-              <div className="w-16 h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent"></div>
-              <div className="mx-4 px-3 py-1 bg-white rounded-full border border-slate-200">
-                <span className="text-xs font-medium text-slate-600 uppercase tracking-wide">Event Details</span>
-              </div>
-              <div className="w-16 h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent"></div>
-            </div>
-          </div>
+          
         </div>
 
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
-          <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100 p-6">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-600 to-blue-800 text-white flex items-center justify-center">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
+
+
+        {/* Event Details Card */}
+        <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100 p-6 mb-8">
+          <div className="text-center mb-6">
+            <h3 className="text-xl font-bold text-slate-800">Event Details</h3>
+          </div>
+          
+          <div className="max-w-4xl mx-auto">
+            {/* First Row (2 boxes) */}
+            <div className="grid grid-cols-2 gap-8 mb-8">
+              <div className="group relative overflow-hidden bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-50 to-indigo-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div className="relative p-8">
+                  <div className="text-center mb-6">
+                    <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center mx-auto mb-5 shadow-lg group-hover:scale-105 transition-transform duration-300">
+                      <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                      </svg>
+                    </div>
+                    <h4 className="text-xl font-bold text-slate-800 mb-1">Event Kits</h4>
+                    <p className="text-slate-600 text-sm">Event materials available</p>
+                  </div>
+                  <div className="space-y-3">
+                    {(featuredEvent.event_kits_url || featuredEvent.event_programmes_url) ? (
+                      <div className="group/item flex items-center justify-between p-4 bg-slate-50/80 rounded-xl border border-slate-200/60 hover:bg-white hover:border-blue-200 hover:shadow-md transition-all duration-200">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center shadow-sm">
+                            <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-slate-800 group-hover/item:text-blue-700 transition-colors">Event Kits</p>
+                            <p className="text-xs text-slate-500">PDF</p>
+                          </div>
+                        </div>
+                        <div className="flex space-x-2">
+                          <a 
+                            href={featuredEvent.event_kits_url || featuredEvent.event_programmes_url || "#"} 
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-2 bg-slate-100 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-200 shadow-sm hover:shadow-md transition-all duration-200"
+                          >
+                            View
+                          </a>
+                          <a 
+                            href={featuredEvent.event_kits_url || featuredEvent.event_programmes_url || "#"} 
+                            download
+                            className="px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white text-xs font-medium rounded-lg hover:from-blue-600 hover:to-blue-700 shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-200"
+                          >
+                            Download
+                          </a>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
+                          <svg className="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                          </svg>
+                        </div>
+                        <p className="text-sm text-slate-500">No event kits available</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
-              <div>
-                <h3 className="text-lg font-semibold text-slate-800">Event Programme</h3>
-                <p className="text-sm text-slate-600">View detailed schedule and agenda</p>
+
+              <div className="group relative overflow-hidden bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100">
+                <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 to-teal-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div className="relative p-8">
+                  <div className="text-center mb-6">
+                    <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center mx-auto mb-5 shadow-lg group-hover:scale-105 transition-transform duration-300">
+                      <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                      </svg>
+                    </div>
+                    <h4 className="text-xl font-bold text-slate-800 mb-1">Programme</h4>
+                    <p className="text-slate-600 text-sm">Event programme available</p>
+                  </div>
+                  <div className="space-y-3">
+                    {featuredEvent.event_programmes_url ? (
+                      <div className="group/item flex items-center justify-between p-4 bg-slate-50/80 rounded-xl border border-slate-200/60 hover:bg-white hover:border-emerald-200 hover:shadow-md transition-all duration-200">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-100 to-emerald-200 flex items-center justify-center shadow-sm">
+                            <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-slate-800 group-hover/item:text-emerald-700 transition-colors">Event Programme</p>
+                            <p className="text-xs text-slate-500">PDF</p>
+                          </div>
+                        </div>
+                        <div className="flex space-x-2">
+                          <a 
+                            href={featuredEvent.event_programmes_url} 
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-2 bg-slate-100 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-200 shadow-sm hover:shadow-md transition-all duration-200"
+                          >
+                            View
+                          </a>
+                          <a 
+                            href={featuredEvent.event_programmes_url} 
+                            download
+                            className="px-3 py-2 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white text-xs font-medium rounded-lg hover:from-emerald-600 hover:to-emerald-700 shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-200"
+                          >
+                            Download
+                          </a>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
+                          <svg className="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                          </svg>
+                        </div>
+                        <p className="text-sm text-slate-500">No programme files available</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
-                         <a 
-               href={featuredEvent.event_programmes_url || featuredEvent.programmeLink || "#"} 
-               target="_blank" 
-               rel="noopener noreferrer" 
-               className="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-800 text-white px-4 py-2 rounded-lg hover:from-blue-700 hover:to-blue-900 transition-all duration-200 text-sm font-medium shadow-md hover:shadow-lg w-full justify-center"
-             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-              </svg>
-              <span>View Programme</span>
-            </a>
-          </div>
 
-          <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100 p-6">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-600 to-blue-800 text-white flex items-center justify-center">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                </svg>
+            {/* Second Row (3 boxes) */}
+            <div className="grid grid-cols-3 gap-6">
+              <div className="group relative overflow-hidden bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100">
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-50 to-pink-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div className="relative p-6 text-center">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 text-white flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:scale-105 transition-transform duration-300">
+                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <h4 className="text-lg font-bold text-slate-800 mb-2">Date</h4>
+                  <p className="text-base text-slate-600 font-medium">
+                    {featuredEvent.start_date ? formatDate(featuredEvent.start_date) : featuredEvent.date}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-lg font-semibold text-slate-800">Event Materials</h3>
-                <p className="text-sm text-slate-600">Access event kits and resources</p>
-              </div>
-            </div>
-                         <a 
-               href={featuredEvent.event_kits_url || featuredEvent.materialsLink || "#"} 
-               target="_blank" 
-               rel="noopener noreferrer" 
-               className="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-800 text-white px-4 py-2 rounded-lg hover:from-blue-700 hover:to-blue-900 transition-all duration-200 text-sm font-medium shadow-md hover:shadow-lg w-full justify-center"
-             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-              </svg>
-              <span>View Materials</span>
-            </a>
-          </div>
-        </div>
 
-        {/* Event Details Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100 p-6">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-600 to-blue-800 text-white flex items-center justify-center">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
+              <div className="group relative overflow-hidden bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100">
+                <div className="absolute inset-0 bg-gradient-to-br from-orange-50 to-red-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div className="relative p-6 text-center">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600 text-white flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:scale-105 transition-transform duration-300">
+                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <h4 className="text-lg font-bold text-slate-800 mb-2">Time</h4>
+                  <p className="text-base text-slate-600 font-medium">
+                    {featuredEvent.start_time ? `${formatTime(featuredEvent.start_time)} - ${formatTime(featuredEvent.end_time)}` : featuredEvent.time}
+                  </p>
+                </div>
               </div>
-                             <div>
-                 <h4 className="text-lg font-semibold text-slate-800">Date</h4>
-                 <p className="text-slate-600">
-                   {featuredEvent.start_date ? formatDate(featuredEvent.start_date) : featuredEvent.date}
-                 </p>
-               </div>
-            </div>
-          </div>
 
-          <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100 p-6">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-600 to-blue-800 text-white flex items-center justify-center">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+              <div className="group relative overflow-hidden bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100">
+                <div className="absolute inset-0 bg-gradient-to-br from-cyan-50 to-blue-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div className="relative p-6 text-center">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:scale-105 transition-transform duration-300">
+                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  </div>
+                  <h4 className="text-lg font-bold text-slate-800 mb-2">Venue</h4>
+                  <p className="text-base text-slate-600 font-medium">{featuredEvent.venue || 'TBA'}</p>
+                </div>
               </div>
-                             <div>
-                 <h4 className="text-lg font-semibold text-slate-800">Time</h4>
-                 <p className="text-slate-600">
-                   {featuredEvent.start_time ? `${formatTime(featuredEvent.start_time)} - ${formatTime(featuredEvent.end_time)}` : featuredEvent.time}
-                 </p>
-               </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-slate-100 p-6">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-600 to-blue-800 text-white flex items-center justify-center">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </div>
-                             <div>
-                 <h4 className="text-lg font-semibold text-slate-800">Venue</h4>
-                 <p className="text-slate-600">{featuredEvent.venue || 'TBA'}</p>
-               </div>
             </div>
           </div>
         </div>
@@ -237,9 +299,9 @@ export const Organizer = () => {
                                  <h4 className="text-xl font-semibold text-slate-800">Guest Speakers</h4>
                                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     {featuredEvent.guest_speakers && featuredEvent.guest_speakers.length > 0 ? (
-                      featuredEvent.guest_speakers.map((speaker, index) => (
-                        <div key={index} className="flex flex-col items-center p-4 bg-slate-50 rounded-lg">
-                          <div className="w-50 h-50 rounded-full overflow-hidden bg-slate-200 flex-shrink-0 relative mb-3">
+                                             featuredEvent.guest_speakers.map((speaker, index) => (
+                         <div key={index} className="flex flex-col items-center p-4 bg-slate-50 rounded-lg hover:bg-slate-100 hover:shadow-lg hover:scale-105 transition-all duration-300 cursor-pointer group">
+                           <div className="w-50 h-50 rounded-full overflow-hidden bg-slate-200 flex-shrink-0 relative mb-3 group-hover:shadow-xl transition-shadow duration-300">
                             {featuredEvent.speaker_photos_url ? (() => {
                               const photoUrls = featuredEvent.speaker_photos_url.split(',').map(url => url.trim());
                               const speakerPhotoUrl = photoUrls[index];
@@ -287,9 +349,9 @@ export const Organizer = () => {
                                  <h4 className="text-xl font-semibold text-slate-800">Sponsors</h4>
                                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     {featuredEvent.sponsors && featuredEvent.sponsors.length > 0 ? (
-                      featuredEvent.sponsors.map((sponsor, index) => (
-                        <div key={index} className="flex flex-col items-center p-4 bg-slate-50 rounded-lg">
-                          <div className="w-50 h-50 rounded-lg overflow-hidden bg-white border border-slate-200 flex-shrink-0 flex items-center justify-center relative mb-3">
+                                             featuredEvent.sponsors.map((sponsor, index) => (
+                         <div key={index} className="flex flex-col items-center p-4 bg-slate-50 rounded-lg hover:bg-slate-100 hover:shadow-lg hover:scale-105 transition-all duration-300 cursor-pointer group">
+                           <div className="w-50 h-50 rounded-lg overflow-hidden bg-white border border-slate-200 flex-shrink-0 flex items-center justify-center relative mb-3 group-hover:shadow-xl transition-shadow duration-300">
                             {featuredEvent.sponsor_logos_url ? (() => {
                               const logoUrls = featuredEvent.sponsor_logos_url.split(',').map(url => url.trim());
                               const sponsorLogoUrl = logoUrls[index];
@@ -394,18 +456,7 @@ export const Organizer = () => {
           </div>
         </div>
 
-                 {/* Debug Information */}
-         <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mt-8">
-           <h4 className="text-lg font-semibold text-yellow-800 mb-2">Debug Information (Organizer Page)</h4>
-           <div className="text-sm text-yellow-700 space-y-1">
-             <p><strong>Events Array Length:</strong> {events.length}</p>
-             <p><strong>First Event Title:</strong> {events[0]?.title || 'None'}</p>
-             <p><strong>First Event Status:</strong> {events[0]?.status || 'None'}</p>
-             <p><strong>Featured Event Title:</strong> {featuredEvent.title}</p>
-             <p><strong>Featured Event Source:</strong> {events[0] ? 'Database' : 'Fallback'}</p>
-             <p><strong>Loading State:</strong> {loading ? 'Loading...' : 'Complete'}</p>
-           </div>
-         </div>
+                 
       </div>
     </section>
   );
