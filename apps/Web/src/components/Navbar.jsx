@@ -18,17 +18,15 @@ export const Navbar = () => {
       if (result && result.success) {
         console.log('✅ Navbar: Sign out successful, navigating to home...');
         navigate('/');
-        
-        // Force a page refresh to ensure all state is cleared
-        setTimeout(() => {
-          console.log('🔄 Navbar: Force refreshing page to ensure clean state...');
-          window.location.reload();
-        }, 100);
       } else {
         console.error('❌ Navbar: Sign out failed:', result?.error || 'Unknown error');
+        // Even if there's an error, try to navigate to home
+        navigate('/');
       }
     } catch (error) {
       console.error('❌ Navbar: Sign out error:', error);
+      // Even if there's an error, try to navigate to home
+      navigate('/');
     }
   };
 

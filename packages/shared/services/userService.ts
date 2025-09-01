@@ -130,97 +130,44 @@ export class UserService {
     try {
       console.log('🔄 UserService: Starting Supabase signOut...');
       
-      // Get current session before signing out with timeout
-      let session = null;
-      try {
-        const getSessionPromise = supabase.auth.getSession();
-        const timeoutPromise = new Promise((_, reject) => 
-          setTimeout(() => reject(new Error('getSession timeout after 2 seconds')), 2000)
-        );
-        
-        const sessionResult = await Promise.race([getSessionPromise, timeoutPromise]) as any;
-        session = sessionResult?.data?.session;
-        console.log('🔄 UserService: Current session before signOut:', session ? 'exists' : 'none');
-      } catch (timeoutError) {
-        console.warn('⚠️ UserService: getSession timed out, proceeding with cleanup');
-        session = null;
+      // Add timeout to prevent hanging
+      const signOutPromise = supabase.auth.signOut();
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('SignOut timeout after 5 seconds')), 5000)
+      );
+      
+      const { error } = await Promise.race([signOutPromise, timeoutPromise]) as any;
+      
+      if (error) {
+        console.error('❌ UserService: SignOut error:', error);
+        return { error: error.message };
       }
       
-      // Try Supabase signOut with a very short timeout (3 seconds)
-      let supabaseResult = null;
+      console.log('✅ UserService: SignOut completed successfully');
+      return { error: null };
+    } catch (error) {
+      console.error('❌ UserService: SignOut exception:', error);
+      // Even if there's an error, we should still clear the session
       try {
-        const signOutPromise = supabase.auth.signOut();
-        const timeoutPromise = new Promise((_, reject) => 
-          setTimeout(() => reject(new Error('Supabase signOut timeout after 3 seconds')), 3000)
-        );
-        
-        supabaseResult = await Promise.race([signOutPromise, timeoutPromise]) as any;
-        console.log('🔄 UserService: Supabase signOut result:', supabaseResult?.error ? `error: ${supabaseResult.error.message}` : 'success');
-      } catch (timeoutError) {
-        console.warn('⚠️ UserService: Supabase signOut timed out, proceeding with manual cleanup');
-        supabaseResult = { error: { message: 'timeout' } };
-      }
-      
-      // Always proceed with manual cleanup regardless of Supabase result
-      console.log('🔄 UserService: Proceeding with manual cleanup...');
-      
-      try {
-        // Clear ALL Supabase-related storage
-        const keysToRemove = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && (key.startsWith('sb-') || key.includes('supabase'))) {
-            keysToRemove.push(key);
+        console.log('🔄 UserService: Attempting manual session cleanup...');
+        // Clear the auth token from localStorage
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('ganapp-auth-token');
+          // Also clear any other Supabase-related storage
+          const keysToRemove = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && (key.startsWith('sb-') || key.includes('supabase'))) {
+              keysToRemove.push(key);
+            }
           }
+          keysToRemove.forEach(key => localStorage.removeItem(key));
+          console.log('✅ UserService: Manual cleanup completed');
         }
-        
-        keysToRemove.forEach(key => {
-          localStorage.removeItem(key);
-          console.log('🗑️ UserService: Removed localStorage key:', key);
-        });
-        
-        // Clear session storage as well
-        const sessionKeysToRemove = [];
-        for (let i = 0; i < sessionStorage.length; i++) {
-          const key = sessionStorage.key(i);
-          if (key && (key.startsWith('sb-') || key.includes('supabase'))) {
-            sessionKeysToRemove.push(key);
-          }
-        }
-        
-        sessionKeysToRemove.forEach(key => {
-          sessionStorage.removeItem(key);
-          console.log('🗑️ UserService: Removed sessionStorage key:', key);
-        });
-        
-        // Note: Cookie clearing removed for React Native compatibility
-        // Cookies are not available in React Native environment
-        
-        console.log('🔄 UserService: Manual cleanup completed');
       } catch (cleanupError) {
         console.warn('⚠️ UserService: Manual cleanup failed:', cleanupError);
       }
       
-      // Verify session is cleared with timeout
-      try {
-        const verifySessionPromise = supabase.auth.getSession();
-        const timeoutPromise = new Promise((_, reject) => 
-          setTimeout(() => reject(new Error('verify session timeout after 2 seconds')), 2000)
-        );
-        
-        const { data: { session: sessionAfter } } = await Promise.race([verifySessionPromise, timeoutPromise]) as any;
-        console.log('🔄 UserService: Session after cleanup:', sessionAfter ? 'still exists' : 'cleared');
-        
-        if (sessionAfter) {
-          console.warn('⚠️ UserService: Session still exists after cleanup, this might indicate a deeper issue');
-        }
-      } catch (verifyError) {
-        console.log('🔄 UserService: Could not verify session status (expected after cleanup)');
-      }
-      
-      return { error: null };
-    } catch (error) {
-      console.error('❌ UserService: SignOut exception:', error);
       return { error: 'An unexpected error occurred' };
     }
   }

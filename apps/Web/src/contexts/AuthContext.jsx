@@ -21,27 +21,23 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const getInitialSession = async () => {
       try {
-        // Check if we recently signed out before getting the session
-        const signoutTimestamp = sessionStorage.getItem('signout-timestamp');
-        const isRecentSignout = signoutTimestamp && (Date.now() - parseInt(signoutTimestamp)) < 30000;
-        
-        if (isRecentSignout) {
-          console.log('⚠️ AuthContext: Recent sign out detected, skipping initial session check');
-          // Force clear any existing session
-          await supabase.auth.signOut();
-          setLoading(false);
-          return;
-        }
-        
+        console.log('🔄 AuthContext: Getting initial session...');
         const { data: { session }, error } = await supabase.auth.getSession();
         
         if (error) {
           console.error('Error getting session:', error);
           setError(error.message);
         } else if (session) {
+          console.log('🔄 AuthContext: Session found, fetching user data...');
+          console.log('🔄 AuthContext: Session user ID:', session.user.id);
           // Fetch additional user data from our users table
           const userData = await UserService.getCurrentUser();
+          console.log('🔄 AuthContext: Initial user data:', userData);
           setUser(userData);
+          hasFetchedUser.current = true;
+          console.log('✅ AuthContext: User session restored successfully');
+        } else {
+          console.log('🔄 AuthContext: No session found');
         }
       } catch (err) {
         console.error('Session error:', err);
@@ -55,56 +51,25 @@ export const AuthProvider = ({ children }) => {
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-             async (event, session) => {
-         // Skip logging for SIGNED_IN events to reduce spam
-         if (event === 'SIGNED_IN') {
-           // Don't log anything for window focus events
-         } else {
-           console.log('🔄 AuthContext: Auth state changed:', event, session);
-         }
+      async (event, session) => {
+        console.log('🔄 AuthContext: Auth state changed:', event, session ? 'session exists' : 'no session');
         
-        // Check if this is a recent sign out (within last 30 seconds)
-        const signoutTimestamp = sessionStorage.getItem('signout-timestamp');
-        const isRecentSignout = signoutTimestamp && (Date.now() - parseInt(signoutTimestamp)) < 30000;
-        
-        // Clean up old signout timestamp
-        if (signoutTimestamp && !isRecentSignout) {
-          sessionStorage.removeItem('signout-timestamp');
-        }
-        
-        if (event === 'INITIAL_SESSION' && session) {
-          if (isRecentSignout) {
-            console.log('⚠️ AuthContext: Ignoring INITIAL_SESSION after recent sign out');
-            // Force sign out again
-            await supabase.auth.signOut();
-            return;
-          }
-        } else if (event === 'SIGNED_IN' && session) {
-          if (isRecentSignout) {
-            console.log('⚠️ AuthContext: Ignoring automatic sign in after recent sign out');
-            // Force sign out again
-            await supabase.auth.signOut();
-            return;
-          }
-          
-          // Only fetch user data if we haven't already fetched it AND user is null
-          if (!hasFetchedUser.current && !user) {
-            console.log('🔄 AuthContext: User signed in, fetching user data...');
-            // Fetch additional user data from our users table
-            const userData = await UserService.getCurrentUser();
-            console.log('🔄 AuthContext: Fetched user data:', userData);
-            setUser(userData);
-            setError(null);
-            hasFetchedUser.current = true;
-          } else {
-            // Don't log anything for window focus events
-            // console.log('🔄 AuthContext: User already fetched, skipping...');
-          }
+        if (event === 'SIGNED_IN' && session) {
+          console.log('🔄 AuthContext: User signed in, fetching user data...');
+          console.log('🔄 AuthContext: Session user ID:', session.user.id);
+          // Fetch additional user data from our users table
+          const userData = await UserService.getCurrentUser();
+          console.log('🔄 AuthContext: Fetched user data:', userData);
+          setUser(userData);
+          setError(null);
+          hasFetchedUser.current = true;
+          console.log('✅ AuthContext: User signed in successfully');
         } else if (event === 'SIGNED_OUT') {
           console.log('🔄 AuthContext: User signed out, clearing user state...');
           setUser(null);
           setError(null);
           hasFetchedUser.current = false;
+          console.log('✅ AuthContext: User signed out successfully');
         } else if (event === 'TOKEN_REFRESHED') {
           console.log('🔄 AuthContext: Token refreshed');
         } else if (event === 'USER_UPDATED') {
@@ -198,28 +163,26 @@ export const AuthProvider = ({ children }) => {
   const signOut = async () => {
     try {
       console.log('🔄 AuthContext: Starting sign out process...');
-      console.log('🔄 AuthContext: Current user:', user);
-      console.log('🔄 AuthContext: User role:', user?.role);
       
       setLoading(true);
-      setError(null); // Clear any previous errors
+      setError(null);
       
       // Clear user state first
       setUser(null);
+      hasFetchedUser.current = false;
       
-      // Add timeout to prevent hanging
+      // Sign out from Supabase with timeout
       const signOutPromise = UserService.signOut();
       const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Sign out timeout after 15 seconds')), 15000)
+        setTimeout(() => reject(new Error('SignOut timeout after 10 seconds')), 10000)
       );
       
       let result;
       try {
         result = await Promise.race([signOutPromise, timeoutPromise]);
-        console.log('🔄 AuthContext: UserService signOut result:', result);
       } catch (timeoutError) {
-        console.warn('⚠️ AuthContext: Sign out timed out, forcing user state clear');
-        result = { error: 'Sign out timed out' };
+        console.warn('⚠️ AuthContext: SignOut timed out, proceeding with cleanup');
+        result = { error: 'SignOut timed out' };
       }
       
       if (result.error) {
@@ -229,13 +192,6 @@ export const AuthProvider = ({ children }) => {
         return { success: false, error: result.error };
       }
 
-      // Double-check user state is cleared
-      setUser(null);
-      setLoading(false);
-      
-      // Add a flag to prevent automatic session restoration
-      sessionStorage.setItem('signout-timestamp', Date.now().toString());
-      
       console.log('✅ AuthContext: Sign out completed successfully');
       return { success: true };
     } catch (err) {
@@ -244,6 +200,8 @@ export const AuthProvider = ({ children }) => {
       setError(errorMessage);
       setLoading(false);
       return { success: false, error: errorMessage };
+    } finally {
+      setLoading(false);
     }
   };
 
